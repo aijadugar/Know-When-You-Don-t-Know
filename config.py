@@ -10,10 +10,11 @@ ACTS_DIR = REPO_ROOT / "acts"
 MODELS_DIR = REPO_ROOT / "models"
 RESULTS_DIR = REPO_ROOT / "results"
 
-DATA_DIR.mkdir(exist_ok=True)
-ACTS_DIR.mkdir(exist_ok=True)
-MODELS_DIR.mkdir(exist_ok=True)
-RESULTS_DIR.mkdir(exist_ok=True)
+for _d in (DATA_DIR, ACTS_DIR, MODELS_DIR, RESULTS_DIR):
+    try:
+        _d.mkdir(exist_ok=True)
+    except OSError:  # read-only filesystem: only the pipeline scripts need these
+        pass
 
 # ── Model IDs ─────────────────────────────────────────────────────────────────
 MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"
@@ -35,7 +36,9 @@ N_TEST = 1000
 N_OOD = 1000
 
 # ── Probe ─────────────────────────────────────────────────────────────────────
-C_VALUES = [0.01, 0.1, 1.0]
+# Inverse regularization strengths searched per layer. The first full run chose C=0.001,
+# which sits inside this grid (not on an edge), so the grid is wide enough.
+C_VALUES = [0.0003, 0.001, 0.003, 0.01, 0.03, 0.1]
 TARGET_COVERAGE = 0.70
 COVERAGES = [0.9, 0.8, 0.7, 0.6]
 
