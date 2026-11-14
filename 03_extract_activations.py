@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import Any
 import numpy as np
 import torch
 from tqdm import tqdm
@@ -89,12 +90,8 @@ def extract_activations(
     prompts = [build_prompt(tokenizer, q, SYSTEM_PROMPT) for q in questions]
 
     # Sort by prompt length for efficient batching
-    sorted_data = sorted(
-        zip(prompts, rows),
-        key=lambda x: len(x[0]),
-    )
-    sorted_prompts = [d[0] for d in sorted_data]
-    sorted_indices = [rows.index(d[1]) for d in sorted_data]
+    sorted_indices = sorted(range(len(rows)), key=lambda i: len(prompts[i]))
+    sorted_prompts = [prompts[i] for i in sorted_indices]
 
     n_layers = layer_info["n_layers"]
     d_model = layer_info["d_model"]
@@ -111,6 +108,7 @@ def extract_activations(
     ):
         batch_end = min(batch_start + batch_size, len(sorted_prompts))
         batch_prompts = sorted_prompts[batch_start:batch_end]
+        batch_idx = np.array(sorted_indices[batch_start:batch_end])
 
         # Tokenize with left padding
         inputs = tokenizer(
@@ -154,7 +152,7 @@ def extract_activations(
             hs = hidden_states[layer_idx].float()  # [batch, seq_len, d_model]
             last_hidden = hs[:, -1, :]  # [batch, d_model]
             activations[
-                batch_start:batch_end, layer_idx, :
+                batch_idx, layer_idx, :
             ] = last_hidden.cpu().numpy()
 
     # Try casting to float16
@@ -197,7 +195,10 @@ def main():
 
     # Load model (no GPU at module level for fast tests)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    if not torch.cuda.is_available():
+        dtype = torch.float32  # float16 on CPU is extremely slow
+    else:
+        dtype = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float16
 
     model, tokenizer = load_model_and_tokenizer(model_id, dtype)
     model = model.to(device)
