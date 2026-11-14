@@ -61,26 +61,36 @@ def build_prompt(tokenizer: Any, question: str, system_prompt: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 def load_model_and_tokenizer(
     model_id: str,
-    dtype: torch.dtype = torch.float32,
+    dtype: torch.dtype | None = None,
 ) -> tuple[Any, Any]:
     """Load a causal model and tokenizer.
-    - dtype is chosen at runtime based on hardware support (bfloat16 or float16).
+    - dtype: an explicit dtype is always honored. If None, it is chosen from the
+      hardware: bfloat16 on compute capability >= 8 (Ampere+), float16 on older
+      GPUs (e.g. T4), float32 on CPU.
     - Tokenizer: padding_side="left", pad token set to EOS if missing.
     - Model: eval mode, on CUDA if available.
     """
     from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
-    # Determine dtype for the model (bf16 if supported, else fp16)
-    if torch.cuda.is_available():
-        if torch.cuda.is_bf16_supported():
-            dtype = torch.bfloat16
+    # Honor an explicit dtype; otherwise pick one from the hardware.
+    if dtype is None:
+        if torch.cuda.is_available():
+            try:
+                major = torch.cuda.get_device_capability()[0]
+            except Exception:
+                major = 0
+            dtype = torch.bfloat16 if major >= 8 else torch.float16
         else:
-            dtype = torch.float16
+            dtype = torch.float32
 
     print(f"[load_model_and_tokenizer] model={model_id}, dtype={dtype}")
+    try:
+        _cap = torch.cuda.get_device_capability() if torch.cuda.is_available() else None
+    except Exception:
+        _cap = "unknown"
     print(
         f"[load_model_and_tokenizer] CUDA available: {torch.cuda.is_available()}, "
-        f"bf16 supported: {torch.cuda.is_bf16_supported()}"
+        f"compute capability: {_cap}"
     )
 
     model = AutoModelForCausalLM.from_pretrained(
