@@ -1,10 +1,13 @@
 ---
-title: Know-When-You-Don't-Know
-emoji: 🤖
+title: "Know-When-You-Don't-Know"
+emoji: "🤖"
+colorFrom: blue
+colorTo: purple
 sdk: gradio
-sdk_version: "4.44.0"
-python_version: "3.10.13"
+sdk_version: "5.49.1"
+python_version: "3.10"
 app_file: app.py
+pinned: false
 ---
 
 # Know-When-You-Don't-Know
