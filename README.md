@@ -47,6 +47,36 @@ Answers are labelled **wrong** (y=1) if they do not match any gold answer alias:
 *(Run `python scripts/fill_readme.py` to populate this section from results/metrics.json)*
 <!-- METRICS:END -->
 
+## Paper Experiments (`07_paper_experiments.py`)
+
+`07_paper_experiments.py` reads the artifacts from steps `1-5` and adds the analyses a
+paper needs, without touching the model, the splits or the labeling rule. It writes
+`results/paper_metrics.json` (every number, with provenance) and `results/figures/`
+(PDF + PNG), plus `results/manual_check.csv` for hand-checking labels.
+
+Protocol decisions, recorded in the JSON under `meta`:
+
+- **Seed variance.** `lbfgs` logistic regression is deterministic, so refitting the
+  same data under a different seed gives *identical* results; the script proves this
+  with a determinism check. The default seed study therefore varies the training
+  *sample* instead: each seed refits on a bootstrap resample of the train split only
+  (`--probe_seed_mode resample`). Use `--probe_seed_mode refit` for the pure refit
+  determinism check, and `--probe_c_mode grid` to re-search the whole regularization
+  grid per seed (slow; the default reuses the val-selected `C` per layer).
+- **CIs.** Percentile bootstrap intervals over paired resamples: the same resample
+  indices drive the probe and every baseline, so probe-vs-baseline differences are
+  paired and are reported with their own interval.
+- **Baselines.** Max token probability and mean token entropy are recomputed by
+  teacher-forcing the greedy answer (one forward pass per example, cached in `acts/`);
+  the length-normalized sequence log-probability is the `mean_logprob` already stored
+  by step `2`. The recomputation is validated against the stored log-probability in
+  `answer_stats_validation`, and an empty answer is treated as maximally risky.
+- **Calibration.** Platt scaling is fitted on the validation split only (values in
+  `calibration.*.platt_params`), then applied unchanged to test and OOD. Confidence
+  always means *probability the answer is correct*.
+- **AURC.** `aurc_exact` integrates the full risk-coverage curve (the paper number);
+  `aurc_repo_style` reproduces the coarse quadrature in step `5` for reconciliation.
+
 ## Deviations from the Original Spec
 
 | Item | Original spec | What was done | Why |
@@ -97,12 +127,24 @@ python scripts/fill_readme.py
 
 # 9. Audit claims
 python scripts/audit_claims.py
+
+# 10. Paper experiments (seed variance, bootstrap CIs, calibration,
+#     recalibration, risk-coverage, label-noise check). Writes
+#     results/paper_metrics.json, results/figures/*.pdf|png and
+#     results/manual_check.csv. ~15-25 min on a free Colab T4.
+python 07_paper_experiments.py
 ```
 
 For a quick smoke test:
 
 ```bash
 make smoke
+```
+
+For a CPU-only check of the paper script's code path (synthetic data, no model):
+
+```bash
+python 07_paper_experiments.py --synthetic --quick
 ```
 
 ## How to Deploy the Space
@@ -133,6 +175,7 @@ The app downloads the probe, metadata, and metrics from HF_REPO_ID at startup.
 ├── 04_train_probe.py      # Probe training + baseline comparison
 ├── 05_evaluate.py         # Threshold + full evaluation
 ├── 06_push_to_hub.py      # Hub upload
+├── 07_paper_experiments.py # Paper metrics: seeds, CIs, calibration, label noise
 ├── app.py                 # Gradio app
 ├── requirements.txt       # Runtime dependencies
 ├── requirements-dev.txt   # Dev dependencies
