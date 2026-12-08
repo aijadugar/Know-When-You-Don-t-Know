@@ -1,4 +1,4 @@
-.PHONY: smoke test clean
+.PHONY: smoke test paper paper-synthetic clean
 
 # Run the full pipeline on the smoke model
 smoke:
@@ -13,5 +13,13 @@ smoke:
 test:
 	python -m pytest tests/ -v
 
+# Paper experiments on the artifacts produced by 01-05 (needs the GPU box)
+paper:
+	python 07_paper_experiments.py
+
+# CPU-only check of the paper script's code path, no model, no data/ artifacts
+paper-synthetic:
+	python 07_paper_experiments.py --synthetic --quick
+
 clean:
-	rm -rf data/*.jsonl acts/*.npy models/*.joblib models/*.json results/*.json results/*.png __pycache__/ */__pycache__/ */*/__pycache__
+	rm -rf data/*.jsonl acts/*.npy models/*.joblib models/*.json results/*.json results/*.png results/figures results/_synthetic __pycache__/ */__pycache__/ */*/__pycache__
