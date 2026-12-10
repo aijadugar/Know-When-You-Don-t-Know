@@ -1,4 +1,4 @@
-.PHONY: smoke test paper paper-synthetic clean
+.PHONY: smoke test paper paper-synthetic paper-realformat kaggle clean
 
 # Run the full pipeline on the smoke model
 smoke:
@@ -21,5 +21,18 @@ paper:
 paper-synthetic:
 	python 07_paper_experiments.py --synthetic --quick
 
+# CPU-only end-to-end check of the REAL code path: writes a tiny artifact tree in
+# the on-disk schema to a temp dir (data/*_labeled.jsonl, acts/*.npy as float16,
+# acts/answer_stats_<split>.json, models/probe.joblib, models/probe_meta.json,
+# results/layer_val_auroc.json), then runs 07 in NON-synthetic mode with the
+# answer-stats cache present, so no model is ever loaded. The regression test for
+# the KeyError: 'mean_logprob' crash.
+paper-realformat:
+	python -m pytest tests/test_paper_metrics.py -v -k EndToEnd
+
+# Full pipeline on a GPU box (Colab/Kaggle), stages 01-05 then 07
+kaggle:
+	bash kaggle_run.sh
+
 clean:
-	rm -rf data/*.jsonl acts/*.npy models/*.joblib models/*.json results/*.json results/*.png results/figures results/_synthetic __pycache__/ */__pycache__/ */*/__pycache__
+	rm -rf data/*.jsonl acts/*.npy models/*.joblib models/*.json results/*.json results/*.png results/figures results/logs results/_synthetic kwdk_results.zip __pycache__/ */__pycache__/ */*/__pycache__
