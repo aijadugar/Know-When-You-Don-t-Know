@@ -2,6 +2,10 @@ data/
 acts/
 models/
 results/*.npy
+results/_synthetic/
+results/logs/
+results/figures/
+kwdk_results.zip
 __pycache__/
 *.pyc
 .pytest_cache/
