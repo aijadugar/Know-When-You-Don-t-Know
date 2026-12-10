@@ -7,7 +7,11 @@ Run with:  python -m pytest tests/test_paper_metrics.py -v
 """
 from __future__ import annotations
 
+import csv
 import importlib.util
+import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -18,17 +22,203 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 
+SCRIPT = ROOT / "07_paper_experiments.py"
+
+
 def _load_paper_module():
     """Import 07_paper_experiments.py (its name starts with a digit)."""
-    spec = importlib.util.spec_from_file_location(
-        "paper_experiments", ROOT / "07_paper_experiments.py"
-    )
+    spec = importlib.util.spec_from_file_location("paper_experiments", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 pe = _load_paper_module()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Real-format test fixtures
+#
+# The bug these fixtures exist for: the synthetic bundle used to carry a
+# "mean_logprob" key that the real answer-stats cache never has, so the tests
+# passed while the real path raised KeyError. Everything below therefore builds
+# artifacts in the REAL on-disk schema (data/*_labeled.jsonl, acts/*.npy as
+# float16 [N, n_layers, d_model], acts/answer_stats_<split>.json in the
+# compute_answer_stats cache schema) and never adds a key the real pipeline
+# does not produce.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Deliberately not a realistic architecture: 2 hidden states, tiny d_model.
+n_layers = 2
+d_model = 8
+signal_layer = 1
+SYNTHETIC_VOCAB = pe.SYNTHETIC_VOCAB_SIZE
+
+
+def _make_split_arrays(name: str, n: int, seed: int) -> dict:
+    """Rows + activations + the two answer-stat views for one split.
+
+    Both classes are always present, which the bootstrap, AUROC and the
+    label-noise check all need. Correct answers get a higher stored
+    log-probability and a lower entropy, and the signal layer carries a linear
+    wrongness direction, so the probe has something to learn.
+    """
+    rng = np.random.default_rng(seed)
+    y = np.tile([0, 1], (n + 1) // 2)[:n].astype(np.int32)
+    sign = y.astype(np.float64) * 2.0 - 1.0
+
+    acts = rng.normal(scale=0.6, size=(n, n_layers, d_model)).astype(np.float32)
+    acts[:, signal_layer, :] += (1.6 * sign)[:, None] * np.ones(d_model)
+
+    n_tok = rng.integers(1, 7, size=n).astype(np.int64)
+    mean_lp = -(0.30 + 0.80 * y + rng.normal(scale=0.20, size=n))
+    entropy = np.clip(0.40 + 1.00 * y + rng.normal(scale=0.20, size=n), 0.0, None)
+    max_p = np.clip(0.92 - 0.55 * y + rng.normal(scale=0.06, size=n), 1e-6, 1.0)
+    min_p = np.clip(0.50 - 0.30 * y + rng.normal(scale=0.10, size=n), 1e-6, 1.0)
+    first_max = np.clip(0.90 - 0.40 * y + rng.normal(scale=0.06, size=n), 0.0, 1.0)
+
+    rows = []
+    for i in range(n):
+        gold = f"gold{i}"
+        # The answer text must reproduce 02's label under the *unchanged* rule.
+        answer = gold if y[i] == 0 else f"wrong{i}"
+        rows.append({
+            "question": f"Question {name} {i}?",
+            "gold_answers": [gold],
+            "answer": answer,
+            "mean_logprob": float(mean_lp[i]),
+            "first_token_maxprob": float(first_max[i]),
+            "n_tokens": int(n_tok[i]),
+            "y": int(y[i]),
+        })
+
+    return {
+        "rows": rows,
+        "acts": acts,
+        # What 02 stores on the row and load_split_from_disk rebuilds.
+        "split_stats": {
+            "mean_logprob": mean_lp,
+            "first_token_maxprob": first_max,
+            "n_tokens": n_tok,
+        },
+        # Exactly what compute_answer_stats produces — no "mean_logprob". The
+        # recomputation is a hair off the stored value on purpose: a real
+        # teacher-forced pass never reproduces 02's generation-time number
+        # exactly, and keeping the two arrays different is what lets a test tell
+        # which of the two sources the code actually read.
+        "bundle_stats": {
+            "mean_logprob_recomputed": mean_lp + rng.normal(scale=0.01, size=n),
+            "max_token_prob": max_p,
+            "min_token_prob": min_p,
+            "mean_entropy": entropy,
+            "n_tokens": n_tok,
+        },
+    }
+
+
+def _write_real_format_artifacts(
+    tmp_path: Path,
+    sizes: dict[str, int] | None = None,
+    seed: int = 0,
+) -> dict:
+    """Write a complete, tiny, real-format artifact tree under tmp_path.
+
+    Produces data/*_labeled.jsonl, acts/*.npy (float16, [N, n_layers, d_model]),
+    acts/answer_stats_<split>.json (the cache schema), models/probe.joblib,
+    models/probe_meta.json and results/layer_val_auroc.json — i.e. everything
+    07 needs in NON-synthetic mode. No model is loaded and no GPU is touched.
+    """
+    import joblib
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    from common import is_match, label_from_match
+
+    sizes = sizes or {"train": 12, "val": 6, "test": 8, "ood": 8}
+    dirs = {
+        "data": tmp_path / "data",
+        "acts": tmp_path / "acts",
+        "models": tmp_path / "models",
+        "results": tmp_path / "results",
+    }
+    for d in dirs.values():
+        d.mkdir(parents=True, exist_ok=True)
+
+    splits = {}
+    for k, name in enumerate(["train", "val", "test", "ood"]):
+        splits[name] = _make_split_arrays(name, sizes[name], seed + 17 * (k + 1))
+
+    # The labels on disk must agree with the frozen primary rule.
+    for name, s in splits.items():
+        expected = [label_from_match(is_match(r["answer"], r["gold_answers"]))
+                    for r in s["rows"]]
+        assert [r["y"] for r in s["rows"]] == expected, (
+            f"{name}: fixture rows are inconsistent with common.is_match"
+        )
+
+    for name, s in splits.items():
+        # Same format as common.save_jsonl: one compact JSON object per line.
+        lines = [json.dumps(row, ensure_ascii=False) + "\n" for row in s["rows"]]
+        with open(dirs["data"] / f"{name}_labeled.jsonl", "w", encoding="utf-8") as f:
+            f.writelines(lines)
+        np.save(str(dirs["acts"] / f"{name}.npy"), s["acts"].astype(np.float16))
+
+    train = splits["train"]
+    probe = Pipeline([
+        ("scaler", StandardScaler()),
+        ("logreg", LogisticRegression(C=1.0, max_iter=2000, random_state=pe.SEED)),
+    ])
+    probe.fit(train["acts"][:, signal_layer, :].astype(np.float32),
+              np.array([r["y"] for r in train["rows"]], dtype=np.int32))
+    joblib.dump(probe, str(dirs["models"] / "probe.joblib"))
+
+    val = splits["val"]
+    val_y = np.array([r["y"] for r in val["rows"]], dtype=np.int32)
+    val_auroc = float(pe.score_auroc(
+        val_y, probe.predict_proba(val["acts"][:, signal_layer, :].astype(np.float32))[:, 1]
+    ))
+
+    with open(dirs["models"] / "probe_meta.json", "w", encoding="utf-8") as f:
+        json.dump({
+            "model_id": "fixture/real-format (no model is ever loaded)",
+            "hidden_state_index": signal_layer,
+            "n_layers": n_layers,
+            "d_model": d_model,
+            "C": 1.0,
+            "dtype_used": "float32",
+            "system_prompt": pe.SYSTEM_PROMPT,
+            "val_auroc": val_auroc,
+            "seed": pe.SEED,
+            "threshold": 0.5,
+            "target_coverage": 0.7,
+            "realised_val_coverage": 0.7,
+            "val_risk_quantiles": [0.0, 1.0],
+        }, f, indent=2)
+
+    with open(dirs["results"] / "layer_val_auroc.json", "w", encoding="utf-8") as f:
+        json.dump([{"layer": l, "best_C": 1.0, "val_auroc": val_auroc}
+                   for l in range(n_layers)], f, indent=2)
+
+    # acts/answer_stats_<split>.json, in the schema load_or_compute_answer_stats
+    # reads: {"stats": {...}, "vocab_size": int} inside the versioned payload.
+    for name in ["val", "test", "ood"]:
+        s = splits[name]
+        payload = {
+            # cache_meta fields, exactly as compute_answer_stats returns them
+            "cache_version": pe.CACHE_VERSION, "split": name,
+            "n_rows": len(s["rows"]), "vocab_size": SYNTHETIC_VOCAB,
+            "batch_size": 2, "max_length": 64, "max_seq_len": 128,
+            "n_empty_answers": 0, "n_rows_clipped": 0,
+            "model_id": "fixture/real-format",
+            "stats": {k: np.asarray(v).tolist() for k, v in s["bundle_stats"].items()},
+            "validation": None,
+        }
+        with open(dirs["acts"] / f"answer_stats_{name}.json", "w",
+                  encoding="utf-8") as f:
+            json.dump(payload, f)
+
+    return {"dirs": dirs, "splits": splits, "val_auroc": val_auroc}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -410,3 +600,233 @@ class TestAlternativeLabelRule:
             {"answer": "London", "gold_answers": ["Paris"]},
         ]
         assert pe.relabel(rows, pe.is_match_exact_normalized).tolist() == [0, 1]
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Regression: the real (non-synthetic) answer-stats schema
+#
+# compute_answer_stats stores the teacher-forced value under
+# "mean_logprob_recomputed" and the cache JSON has no "mean_logprob" key at all:
+# the stored mean_logprob from 02 lives on Split.stats. The synthetic bundle used
+# to smuggle "mean_logprob" into the bundle, which hid the mismatch and made the
+# real run die with KeyError: 'mean_logprob'.
+# ─────────────────────────────────────────────────────────────────────────────
+class TestRealAnswerStatsSchema:
+    def test_synthetic_bundle_mirrors_the_real_schema(self):
+        """The bundle carries exactly ANSWER_STATS_KEYS — and no mean_logprob."""
+        _, bundles, _ = pe.make_synthetic_splits(sizes={"train": 10, "val": 6})
+        for name, bundle in bundles.items():
+            assert set(bundle["stats"]) == set(pe.ANSWER_STATS_KEYS), name
+            assert "mean_logprob" not in bundle["stats"], name
+
+    def test_synthetic_split_stats_keep_mean_logprob(self):
+        """mean_logprob belongs to Split.stats and to the labeled rows."""
+        splits, _bundles, _ = pe.make_synthetic_splits(sizes={"train": 10, "val": 6})
+        for name, split in splits.items():
+            assert set(split.stats) == {"mean_logprob", "first_token_maxprob",
+                                        "n_tokens"}, name
+            assert all("mean_logprob" in r for r in split.rows), name
+            assert len(split.stats["mean_logprob"]) == len(split.rows)
+
+    def test_answer_stats_profile_accepts_a_real_bundle(self):
+        """The profile only needs the real keys, so it must work on one."""
+        _, bundles, _ = pe.make_synthetic_splits(sizes={"train": 10, "val": 6})
+        real_shaped = {"stats": dict(bundles["val"]["stats"]),
+                       "vocab_size": bundles["val"]["vocab_size"]}
+        profile = pe.answer_stats_profile(real_shaped["stats"],
+                                          real_shaped["vocab_size"])
+        n = len(real_shaped["stats"]["n_tokens"])
+        assert profile["max_token_prob"].shape == (n,)
+        assert profile["entropy_norm"].shape == (n,)
+        assert profile["has_answer"].all()
+
+    def test_scorer_views_runs_on_a_real_schema_bundle(self):
+        """scorer_views must read mean_logprob from the Split, not the bundle."""
+        splits, bundles, signal_layer = pe.make_synthetic_splits(
+            sizes={"train": 40, "val": 30}
+        )
+        split = splits["val"]
+        bundle = {"stats": dict(bundles["val"]["stats"]),
+                  "vocab_size": bundles["val"]["vocab_size"]}
+        assert "mean_logprob" not in bundle["stats"]
+
+        probe, _ = pe.fit_probe(splits["train"].hidden(signal_layer),
+                                splits["train"].y, 1.0, pe.SEED)
+        views = pe.scorer_views(split, bundle, probe, signal_layer)
+
+        assert set(views) == set(pe.SCORERS)
+        n = len(split)
+        for scorer, (risk, conf) in views.items():
+            assert risk.shape == (n,), scorer
+            assert conf.shape == (n,), scorer
+            assert np.all(np.isfinite(risk)), scorer
+            assert np.all(np.isfinite(conf)), scorer
+
+    def test_length_norm_logprob_confidence_is_exp_of_stored_mean_logprob(self):
+        """The baseline definition is unchanged: conf = exp(split mean_logprob)."""
+        splits, bundles, signal_layer = pe.make_synthetic_splits(
+            sizes={"train": 40, "val": 30}
+        )
+        split = splits["val"]
+        bundle = {"stats": dict(bundles["val"]["stats"]),
+                  "vocab_size": bundles["val"]["vocab_size"]}
+        probe, _ = pe.fit_probe(splits["train"].hidden(signal_layer),
+                                splits["train"].y, 1.0, pe.SEED)
+        views = pe.scorer_views(split, bundle, probe, signal_layer)
+
+        expected = np.clip(np.exp(split.stats["mean_logprob"]), 0.0, 1.0)
+        assert views["length_norm_logprob"][1] == pytest.approx(expected)
+        # and it really is the stored value, not the teacher-forced recomputation
+        assert not np.allclose(split.stats["mean_logprob"],
+                               bundle["stats"]["mean_logprob_recomputed"])
+
+    def test_manual_check_csv_reads_mean_logprob_from_the_split(self, tmp_path):
+        """The CSV export must not look for mean_logprob in the bundle."""
+        test = pe.Split(
+            "test",
+            rows=[
+                {"question": "Q0?", "gold_answers": ["gold0"], "answer": "gold0",
+                 "mean_logprob": -0.25, "first_token_maxprob": 0.8, "n_tokens": 2,
+                 "y": 0},
+                {"question": "Q1?", "gold_answers": ["gold1"], "answer": "wrong1",
+                 "mean_logprob": -1.75, "first_token_maxprob": 0.3, "n_tokens": 4,
+                 "y": 1},
+            ],
+            acts=None,
+            stats={
+                "mean_logprob": np.array([-0.25, -1.75], dtype=np.float64),
+                "first_token_maxprob": np.array([0.8, 0.3], dtype=np.float64),
+                "n_tokens": np.array([2, 4], dtype=np.int64),
+            },
+            n_layers=2,
+            d_model=4,
+        )
+        bundle = {
+            "stats": {
+                "mean_logprob_recomputed": np.array([-0.30, -1.70]),
+                "max_token_prob": np.array([0.80, 0.30]),
+                "min_token_prob": np.array([0.40, 0.10]),
+                "mean_entropy": np.array([0.50, 1.50]),
+                "n_tokens": np.array([2, 4], dtype=np.int64),
+            },
+            "vocab_size": SYNTHETIC_VOCAB,
+        }
+        path = tmp_path / "manual_check.csv"
+        rows = pe.write_manual_check_csv(
+            path, test, np.array([0, 1]), np.array([0.2, 0.9]),
+            np.array([0, 1]), bundle,
+        )
+        assert len(rows) == 2
+
+        with open(path, encoding="utf-8", newline="") as f:
+            written = list(csv.reader(f))
+        assert written[0] == pe.MANUAL_CHECK_COLUMNS
+        header = {name: i for i, name in enumerate(written[0])}
+        # mean_logprob is 02's stored value from the Split ...
+        assert float(written[1][header["mean_logprob"]]) == pytest.approx(-0.25)
+        assert float(written[2][header["mean_logprob"]]) == pytest.approx(-1.75)
+        # ... while max_token_prob / mean_token_entropy / n_tokens are recomputed.
+        assert float(written[1][header["max_token_prob"]]) == pytest.approx(0.80)
+        assert float(written[1][header["mean_token_entropy"]]) == pytest.approx(0.50)
+        assert int(written[2][header["n_tokens"]]) == 4
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# End-to-end: 07 in NON-synthetic mode on tiny real-format artifacts
+# ─────────────────────────────────────────────────────────────────────────────
+class TestEndToEndRealFormat:
+    def test_synthetic_tree_helper_is_self_consistent(self, tmp_path):
+        fixtures = _write_real_format_artifacts(tmp_path)
+        for name, s in fixtures["splits"].items():
+            assert set(np.unique([r["y"] for r in s["rows"]])) == {0, 1}, name
+            acts = np.load(str(fixtures["dirs"]["acts"] / f"{name}.npy"))
+            assert acts.shape == (len(s["rows"]), n_layers, d_model), name
+            assert acts.dtype == np.float16, name
+        assert fixtures["val_auroc"] > 0.5
+
+    def test_07_real_mode_writes_paper_metrics_and_manual_check(self, tmp_path):
+        """No GPU, no model: the answer-stats cache is present, so nothing loads.
+
+        This is the regression test for the KeyError: 'mean_logprob' crash — the
+        same code path that failed on the real run, on artifacts that carry the
+        real schema.
+        """
+        fixtures = _write_real_format_artifacts(tmp_path)
+        dirs = fixtures["dirs"]
+        out_dir = tmp_path / "out"
+
+        cmd = [
+            sys.executable, str(SCRIPT),
+            "--quick",                      # 200 bootstrap resamples
+            "--seeds", "42",                # one seed: keep the CPU test short
+            "--layers", str(signal_layer),  # the probe's layer only
+            "--manual_check_n", "3",
+            "--label_noise_n", "4",
+            "--out_dir", str(out_dir),
+        ]
+        assert "--synthetic" not in cmd, "this test must exercise the real path"
+
+        env = dict(os.environ)
+        env.update({
+            "KWDK_DATA_DIR": str(dirs["data"]),
+            "KWDK_ACTS_DIR": str(dirs["acts"]),
+            "KWDK_MODELS_DIR": str(dirs["models"]),
+            "KWDK_RESULTS_DIR": str(dirs["results"]),
+        })
+        proc = subprocess.run(
+            cmd, cwd=str(ROOT), env=env, capture_output=True, text=True,
+            timeout=900, check=False,
+        )
+        tail = "\n".join((proc.stdout or "").splitlines()[-40:])
+        assert proc.returncode == 0, (
+            f"07 exited {proc.returncode}\n--- stdout ---\n{tail}\n"
+            f"--- stderr ---\n{proc.stderr}"
+        )
+        assert "KeyError" not in (proc.stderr or "")
+
+        metrics_path = out_dir / "paper_metrics.json"
+        manual_path = out_dir / "manual_check.csv"
+        assert metrics_path.exists(), tail
+        assert manual_path.exists(), tail
+
+        with open(metrics_path, encoding="utf-8") as f:
+            metrics = json.load(f)
+
+        assert metrics["meta"]["synthetic"] is False
+        assert metrics["meta"]["quick_mode"] is True
+        # Every answer-stats bundle came from the on-disk cache, so no model was
+        # loaded and no GPU was touched — this is the real path, not the model path.
+        for split in ["val", "test", "ood"]:
+            assert metrics["meta"]["answer_stats_provenance"][split]["source"] == "cache"
+        assert "from cache" in proc.stdout
+        assert metrics["meta"]["n_test"] == len(fixtures["splits"]["test"]["rows"])
+        assert metrics["meta"]["n_ood"] == len(fixtures["splits"]["ood"]["rows"])
+        assert metrics["meta"]["probe_layer"] == signal_layer
+
+        for split in ["test", "ood"]:
+            for scorer in pe.SCORERS:
+                block = metrics["scorers"][split][scorer]
+                assert 0.0 <= block["auroc"] <= 1.0, (split, scorer)
+                assert len(block["auroc_ci"]) == 2, (split, scorer)
+                assert 0.0 <= block["ece"] <= 1.0, (split, scorer)
+
+        with open(manual_path, encoding="utf-8", newline="") as f:
+            written = list(csv.reader(f))
+        assert written[0] == pe.MANUAL_CHECK_COLUMNS
+        assert len(written) == 1 + 3
+
+        # The exported mean_logprob must be 02's stored value from the labeled
+        # rows — not the teacher-forced recomputation in the cache, which the
+        # fixture keeps deliberately different.
+        test_rows = fixtures["splits"]["test"]["rows"]
+        cache_rows = json.loads(
+            (dirs["acts"] / "answer_stats_test.json").read_text(encoding="utf-8")
+        )["stats"]
+        header = {name: i for i, name in enumerate(written[0])}
+        for line in written[1:]:
+            i = int(line[header["row_index"]])
+            assert float(line[header["mean_logprob"]]) == pytest.approx(
+                test_rows[i]["mean_logprob"], abs=1e-6
+            )
+            assert abs(test_rows[i]["mean_logprob"]
+                       - cache_rows["mean_logprob_recomputed"][i]) > 1e-9
