@@ -147,6 +147,27 @@ For a CPU-only check of the paper script's code path (synthetic data, no model):
 python 07_paper_experiments.py --synthetic --quick
 ```
 
+`--synthetic` exercises the analysis code but not the *artifact loading* code, so it
+cannot catch a schema mismatch between the real artifacts and what `07` expects. For
+that, use the end-to-end test (also `make paper-realformat`), which writes a tiny
+artifact tree in the real on-disk schema to a temp dir and runs `07` in non-synthetic
+mode with the answer-stats cache present, so no model is ever loaded:
+
+```bash
+python -m pytest tests/test_paper_metrics.py -v -k EndToEnd
+```
+
+On a GPU box, `kaggle_run.sh` runs stages `01`-`05` and `07` in order, skipping any
+stage whose output file already exists and logging each stage to `results/logs/`:
+
+```bash
+bash kaggle_run.sh                  # full run (~15-25 min on a free T4)
+bash kaggle_run.sh --skip_seed_study
+```
+
+It refuses to start without a CUDA device, fails fast on the first failing stage, and
+finishes by zipping `results/`, `models/` and `data/` into `kwdk_results.zip`.
+
 ## How to Deploy the Space
 
 1. Create a Hugging Face Space at https://huggingface.co/new-space
@@ -176,6 +197,7 @@ The app downloads the probe, metadata, and metrics from HF_REPO_ID at startup.
 ├── 05_evaluate.py         # Threshold + full evaluation
 ├── 06_push_to_hub.py      # Hub upload
 ├── 07_paper_experiments.py # Paper metrics: seeds, CIs, calibration, label noise
+├── kaggle_run.sh          # GPU pipeline: stages 01-05 + 07, logs + zip
 ├── app.py                 # Gradio app
 ├── requirements.txt       # Runtime dependencies
 ├── requirements-dev.txt   # Dev dependencies
