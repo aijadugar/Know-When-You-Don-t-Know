@@ -4,11 +4,21 @@ import os
 from pathlib import Path
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
+# Each directory can be overridden with an environment variable (KWDK_*) so a
+# test or a side-by-side run can point the pipeline at an alternate artifact
+# tree without copying the repo. Defaults are unchanged.
 REPO_ROOT = Path(__file__).parent
-DATA_DIR = REPO_ROOT / "data"
-ACTS_DIR = REPO_ROOT / "acts"
-MODELS_DIR = REPO_ROOT / "models"
-RESULTS_DIR = REPO_ROOT / "results"
+
+
+def _dir_from_env(var: str, default: Path) -> Path:
+    value = os.environ.get(var)
+    return Path(value).expanduser().resolve() if value else default
+
+
+DATA_DIR = _dir_from_env("KWDK_DATA_DIR", REPO_ROOT / "data")
+ACTS_DIR = _dir_from_env("KWDK_ACTS_DIR", REPO_ROOT / "acts")
+MODELS_DIR = _dir_from_env("KWDK_MODELS_DIR", REPO_ROOT / "models")
+RESULTS_DIR = _dir_from_env("KWDK_RESULTS_DIR", REPO_ROOT / "results")
 
 for _d in (DATA_DIR, ACTS_DIR, MODELS_DIR, RESULTS_DIR):
     try:
