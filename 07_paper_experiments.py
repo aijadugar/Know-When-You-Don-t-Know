@@ -125,6 +125,20 @@ COLOR_AFTER = SCORER_COLORS["max_token_prob"]
 
 CACHE_VERSION = 1  # bump when the answer-stats cache schema changes
 
+# The exact key set of the answer-stats bundle produced by compute_answer_stats
+# (and therefore of the acts/answer_stats_<split>.json cache). "mean_logprob" is
+# deliberately NOT in here: 02 stores it on the labeled rows and 07 recomputes it
+# as "mean_logprob_recomputed" for validation only. Every consumer of the bundle
+# must read mean_logprob from Split.stats instead. make_synthetic_splits uses
+# this constant so the synthetic code path cannot drift from the real schema.
+ANSWER_STATS_KEYS = (
+    "mean_logprob_recomputed",
+    "max_token_prob",
+    "min_token_prob",
+    "mean_entropy",
+    "n_tokens",
+)
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -771,7 +785,7 @@ def compute_answer_stats(
     n_empty = sum(1 for _, a in seqs if len(a) == 0)
 
     n = len(rows)
-    keys = ["mean_logprob_recomputed", "max_token_prob", "min_token_prob", "mean_entropy"]
+    keys = [k for k in ANSWER_STATS_KEYS if k != "n_tokens"]
     stats = {k: np.full(n, np.nan, dtype=np.float64) for k in keys}
     stats["n_tokens"] = np.zeros(n, dtype=np.int64)
 
@@ -962,7 +976,11 @@ def scorer_views(
     has_answer = profile["has_answer"]
 
     probe_risk = probe.predict_proba(split.hidden(layer))[:, 1].astype(np.float64)
-    mean_logprob = stats["mean_logprob"]
+    # The length-normalized sequence log-probability is 02's stored value, which
+    # lives on the Split (the answer-stats bundle only carries the teacher-forced
+    # "mean_logprob_recomputed", kept for validation). The definition of the
+    # baseline is unchanged — see BASELINE_DEFINITIONS["length_norm_logprob"].
+    mean_logprob = split.stats["mean_logprob"]
     # exp(mean logprob) is the geometric-mean token probability. An empty answer
     # (n_tokens == 0, stored mean_logprob == 0.0) is treated as maximally risky.
     seq_logprob_conf = np.where(
@@ -975,6 +993,59 @@ def scorer_views(
         "length_norm_logprob": (1.0 - seq_logprob_conf, seq_logprob_conf),
         "mean_entropy": (profile["entropy_norm"], 1.0 - profile["entropy_norm"]),
     }
+
+
+MANUAL_CHECK_COLUMNS = [
+    "row_index", "question", "gold_answers", "model_answer",
+    "y_primary_rule", "y_alt_rule", "probe_risk",
+    "mean_logprob", "max_token_prob", "mean_token_entropy", "n_tokens",
+    "human_correct_1_0",
+]
+
+
+def write_manual_check_csv(
+    path: Path,
+    test: Split,
+    idx: np.ndarray,
+    probe_risk: np.ndarray,
+    y_alt: np.ndarray,
+    answer_stats_bundle: dict,
+) -> list[list]:
+    """Write the hand-checking CSV for a sample of test rows.
+
+    Column meanings are unchanged; the *sources* are the ones the real pipeline
+    provides: mean_logprob comes from 02's stored value on the Split, while
+    max_token_prob / mean_entropy / n_tokens come from the teacher-forced
+    answer-stats bundle. Returns the rows written (header excluded).
+    """
+    stats = answer_stats_bundle["stats"]
+    profile = answer_stats_profile(stats, answer_stats_bundle["vocab_size"])
+    mean_logprob = test.stats["mean_logprob"]
+
+    rows = []
+    for i in idx:
+        row = test.rows[i]
+        rows.append([
+            int(i),
+            row["question"],
+            " | ".join(row["gold_answers"]),
+            row.get("answer", ""),
+            int(test.y[i]),
+            int(y_alt[i]),
+            f"{probe_risk[i]:.6f}",
+            f"{mean_logprob[i]:.6f}",
+            f"{profile['max_token_prob'][i]:.6f}",
+            f"{stats['mean_entropy'][i]:.6f}",
+            int(stats["n_tokens"][i]),
+            "",
+        ])
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(MANUAL_CHECK_COLUMNS)
+        writer.writerows(rows)
+    return rows
 
 
 def load_probe(probe_meta_path: Path, probe_path: Path) -> tuple[Any, dict]:
@@ -1272,6 +1343,7 @@ def label_noise_block(
 # Synthetic data (code-path testing only: no model, no data/ artifacts)
 # ─────────────────────────────────────────────────────────────────────────────
 SYNTHETIC_VOCAB_SIZE = 151936  # Qwen2.5-3B vocab size; only normalizes entropy
+SYNTHETIC_SIGNAL_LAYER_OFFSET = 2  # signal layer = n_hidden - this
 
 
 def make_synthetic_splits(
@@ -1287,10 +1359,14 @@ def make_synthetic_splits(
     ones behave (a wrong answer tends to have a lower token probability and a
     higher entropy). Some correct answers match the gold alias only by
     containment, which makes the label-noise check non-degenerate.
+
+    The returned answer-stats bundle mirrors the REAL schema exactly: it carries
+    precisely ANSWER_STATS_KEYS and no "mean_logprob" — that key belongs to
+    Split.stats and to the labeled rows only (see ANSWER_STATS_KEYS).
     """
     sizes = sizes or {"train": 400, "val": 200, "test": 250, "ood": 250}
     offsets = {"train": 0, "val": 101, "test": 202, "ood": 303}
-    signal_layer = n_hidden - 2
+    signal_layer = n_hidden - SYNTHETIC_SIGNAL_LAYER_OFFSET
 
     # One shared signal direction, otherwise each split would encode a different
     # "concept" and the probe could not transfer between splits.
@@ -1333,16 +1409,27 @@ def make_synthetic_splits(
                 "_synthetic": True,
             })
 
-        stats = {
+        # Split.stats: what 02 stores on disk and load_split_from_disk rebuilds.
+        split_stats = {
             "mean_logprob": mean_lp,
             "first_token_maxprob": first_max,
             "n_tokens": n_tok,
+        }
+        # Answer-stats bundle: exactly what compute_answer_stats produces. The
+        # recomputed log-probability is deliberately NOT identical to the stored
+        # one — a real teacher-forced pass never reproduces 02's generation-time
+        # value exactly, and keeping the two arrays distinct is what lets a test
+        # tell which source the code actually read.
+        recomputed_lp = mean_lp + rng.normal(scale=0.01, size=n)
+        bundle_stats = {
+            "mean_logprob_recomputed": recomputed_lp,
             "max_token_prob": max_p,
             "min_token_prob": min_p,
             "mean_entropy": entropy,
+            "n_tokens": n_tok,
         }
-        splits[name] = Split(name, rows, acts, stats, n_hidden, d_model)
-        bundles[name] = {"stats": stats, "vocab_size": SYNTHETIC_VOCAB_SIZE,
+        splits[name] = Split(name, rows, acts, split_stats, n_hidden, d_model)
+        bundles[name] = {"stats": bundle_stats, "vocab_size": SYNTHETIC_VOCAB_SIZE,
                          "synthetic": True}
     return splits, bundles, signal_layer
 
@@ -1865,32 +1952,10 @@ def main() -> None:
     rng = np.random.default_rng(SEED + 1)
     k_manual = int(min(args.manual_check_n, len(test)))
     manual_idx = np.sort(rng.choice(len(test), size=k_manual, replace=False))
-    stats_test = answer_stats["test"]["stats"]
-    profile_test = answer_stats_profile(stats_test, answer_stats["test"]["vocab_size"])
-    with open(manual_path, "w", encoding="utf-8", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow([
-            "row_index", "question", "gold_answers", "model_answer",
-            "y_primary_rule", "y_alt_rule", "probe_risk",
-            "mean_logprob", "max_token_prob", "mean_token_entropy", "n_tokens",
-            "human_correct_1_0",
-        ])
-        for i in manual_idx:
-            row = test.rows[i]
-            writer.writerow([
-                int(i),
-                row["question"],
-                " | ".join(row["gold_answers"]),
-                row.get("answer", ""),
-                int(test.y[i]),
-                int(y_alt_full[i]),
-                f"{test_risks['probe'][i]:.6f}",
-                f"{stats_test['mean_logprob'][i]:.6f}",
-                f"{profile_test['max_token_prob'][i]:.6f}",
-                f"{stats_test['mean_entropy'][i]:.6f}",
-                int(stats_test["n_tokens"][i]),
-                "",
-            ])
+    write_manual_check_csv(
+        manual_path, test, manual_idx, test_risks["probe"], y_alt_full,
+        answer_stats["test"],
+    )
     print(f"  wrote {manual_path} ({k_manual} rows, seed {SEED + 1})")
 
     # ── Assemble the JSON ──────────────────────────────────────────────────
