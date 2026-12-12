@@ -1,0 +1,43 @@
+======================================================================
+P6: THRESHOLD AND FULL EVALUATION
+======================================================================
+Probe on layer 27, C=0.001, val AUROC=0.8410
+
+## Val-frozen thresholds (target 70.0% coverage)
+  Probe: threshold=0.7789, realised_val_coverage=0.7000
+  Baseline (a): threshold=0.4566
+  Baseline (b): threshold=0.5800
+
+## Evaluating test (n=1000)...
+
+## Evaluating ood (n=1000)...
+
+Saved /kaggle/working/Know-When-You-Don-t-Know/results/metrics.json
+
+## Generating plots...
+  Saved /kaggle/working/Know-When-You-Don-t-Know/results/accuracy_vs_coverage.png
+  Saved /kaggle/working/Know-When-You-Don-t-Know/results/layer_auroc.png
+
+==========================================================================================
+SUMMARY TABLE
+==========================================================================================
+Split    Scorer                  AUROC   Base acc  Acc@70%   Real Cov  Wrong caught
+------------------------------------------------------------------------------------------
+test     probe                0.818 (0.793, 0.844)      0.397    0.530      0.675         0.488
+test     baseline_a           0.826 (0.799, 0.852)      0.397    0.533      0.667         0.502
+test     baseline_b           0.786 (0.758, 0.814)      0.397    0.520      0.697         0.448
+ood      probe                0.790 (0.756, 0.822)      0.191    0.263      0.440         0.645
+ood      baseline_a           0.785 (0.751, 0.822)      0.191    0.254      0.654         0.408
+ood      baseline_b           0.734 (0.696, 0.772)      0.191    0.249      0.649         0.404
+
+
+Probe beats both baselines on TriviaQA test: no; on NQ-Open: no
+
+======================================================================
+P6 GATE CHECK
+======================================================================
+  Realised coverage on test: 0.675 (target: 0.7)
+  Realised coverage on OOD: 0.440 (target: 0.7)
+  WARNING: OOD coverage drifts by more than 10 points from target
+
+P6 GATE: PASSED
