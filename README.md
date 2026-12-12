@@ -26,7 +26,7 @@ The probe is trained on TriviaQA with labels derived from exact-string matching 
 
 ### Why this works
 
-The model's internal representation at the end of the prompt encodes uncertainty about the answer. A linear probe can read this uncertainty signal — similar to findings in Semantic Entropy Probes (Kossen et al.) and LLMs Know When They're Wrong (Orgad et al.).
+The model's internal representation at the end of the prompt encodes uncertainty about the answer. A linear probe can read this uncertainty signal — similar to findings in Semantic Entropy Probes (Kossen et al.) and LLMs Know More Than They Show: On the Intrinsic Representation of LLM Hallucinations (Orgad et al.).
 
 ## Labelling Heuristic
 
@@ -82,7 +82,7 @@ Protocol decisions, recorded in the JSON under `meta`:
 | Item | Original spec | What was done | Why |
 |------|-------------|---------------|-----|
 | Activation dtype | bfloat16 | float16 on T4 (bf16 not supported) | T4 lacks native bf16 |
-| TriviaQA test split | Evaluate on test | Used standard splits (test had answers) | Test answers were populated |
+| TriviaQA test split | Evaluate on test | Test answers were withheld (0 of 17,210 rows have aliases), so train+validation were pooled, deduplicated by normalised question and re-split (see `01_build_data.py`, Route B, and `results/logs/01_build_data.log`) | The loaded `trivia_qa` `rc.nocontext` test split has no answer aliases |
 | Activation storage | float16 | float32 if non-finite after cast | Large-magnitude dimensions |
 | SafeTune / AuditKIT | Optional tooling | Not used | SafeTune is a fine-tuning safety benchmark, not activation probing; auditkit API unconfirmed |
 | PyTorch version | 2.8.0–2.13.0 | 2.5.0 | Specified versions not yet released on PyPI |
