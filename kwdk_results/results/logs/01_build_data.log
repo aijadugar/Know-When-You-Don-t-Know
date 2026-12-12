@@ -1,0 +1,101 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+======================================================================
+P2: DATA BUILDING
+======================================================================
+
+## Loading TriviaQA (rc.nocontext)...
+Generating train split:   0%|          | 0/138384 [00:00<?, ? examples/s]Generating train split:  12%|█▏        | 17000/138384 [00:00<00:01, 115296.14 examples/s]Generating train split:  32%|███▏      | 44000/138384 [00:00<00:00, 189384.04 examples/s]Generating train split:  53%|█████▎    | 74000/138384 [00:00<00:00, 231842.07 examples/s]Generating train split:  72%|███████▏  | 99000/138384 [00:00<00:00, 232415.95 examples/s]Generating train split:  92%|█████████▏| 127000/138384 [00:00<00:00, 244607.93 examples/s]Generating train split: 100%|██████████| 138384/138384 [00:00<00:00, 227517.64 examples/s]
+Generating validation split:   0%|          | 0/17944 [00:00<?, ? examples/s]Generating validation split: 100%|██████████| 17944/17944 [00:00<00:00, 231125.62 examples/s]
+Generating test split:   0%|          | 0/17210 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 17210/17210 [00:00<00:00, 673307.70 examples/s]
+  Splits: ['train', 'validation', 'test']
+
+Split: train
+  Features: {'question': Value('string'), 'question_id': Value('string'), 'question_source': Value('string'), 'entity_pages': {'doc_source': List(Value('string')), 'filename': List(Value('string')), 'title': List(Value('string')), 'wiki_context': List(Value('string'))}, 'search_results': {'description': List(Value('string')), 'filename': List(Value('string')), 'rank': List(Value('int32')), 'title': List(Value('string')), 'url': List(Value('string')), 'search_context': List(Value('string'))}, 'answer': {'aliases': List(Value('string')), 'normalized_aliases': List(Value('string')), 'matched_wiki_entity_name': Value('string'), 'normalized_matched_wiki_entity_name': Value('string'), 'normalized_value': Value('string'), 'type': Value('string'), 'value': Value('string')}}
+  Rows: 138384
+
+Split: validation
+  Features: {'question': Value('string'), 'question_id': Value('string'), 'question_source': Value('string'), 'entity_pages': {'doc_source': List(Value('string')), 'filename': List(Value('string')), 'title': List(Value('string')), 'wiki_context': List(Value('string'))}, 'search_results': {'description': List(Value('string')), 'filename': List(Value('string')), 'rank': List(Value('int32')), 'title': List(Value('string')), 'url': List(Value('string')), 'search_context': List(Value('string'))}, 'answer': {'aliases': List(Value('string')), 'normalized_aliases': List(Value('string')), 'matched_wiki_entity_name': Value('string'), 'normalized_matched_wiki_entity_name': Value('string'), 'normalized_value': Value('string'), 'type': Value('string'), 'value': Value('string')}}
+  Rows: 17944
+
+Split: test
+  Features: {'question': Value('string'), 'question_id': Value('string'), 'question_source': Value('string'), 'entity_pages': {'doc_source': List(Value('string')), 'filename': List(Value('string')), 'title': List(Value('string')), 'wiki_context': List(Value('string'))}, 'search_results': {'description': List(Value('string')), 'filename': List(Value('string')), 'rank': List(Value('int32')), 'title': List(Value('string')), 'url': List(Value('string')), 'search_context': List(Value('string'))}, 'answer': {'aliases': List(Value('string')), 'normalized_aliases': List(Value('string')), 'matched_wiki_entity_name': Value('string'), 'normalized_matched_wiki_entity_name': Value('string'), 'normalized_value': Value('string'), 'type': Value('string'), 'value': Value('string')}}
+  Rows: 17210
+
+Non-empty aliases per split:
+    train: 138384/138384
+    validation: 17944/17944
+    test: 0/17210
+
+Test split has populated answers: False
+
+## Route B: test split answers withheld → pool train+val, re-split
+  Pool size: 156328
+  After dedup by normalized question: 86239
+  Re-split: train=64681, val=8623, test=12935
+
+## Loading NQ-Open...
+Generating train split:   0%|          | 0/87925 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 87925/87925 [00:00<00:00, 1894173.31 examples/s]
+Generating validation split:   0%|          | 0/3610 [00:00<?, ? examples/s]Generating validation split: 100%|██████████| 3610/3610 [00:00<00:00, 966515.86 examples/s]
+  Splits: ['train', 'validation']
+  Split: train, Rows: 87925, Features: {'question': Value('string'), 'answer': List(Value('string'))}
+  Split: validation, Rows: 3610, Features: {'question': Value('string'), 'answer': List(Value('string'))}
+
+Sample NQ-Open rows (validation split):
+
+Row 0:
+    question: when was the last time anyone was on the moon...
+    answer: ['14 December 1972 UTC', 'December 1972'] (type: list)
+
+Row 1:
+    question: who wrote he ain't heavy he's my brother lyrics...
+    answer: ['Bobby Scott', 'Bob Russell'] (type: list)
+
+Row 2:
+    question: how many seasons of the bastard executioner are there...
+    answer: ['one', 'one season'] (type: list)
+
+After dedup by normalized question: 3610
+  After dropping overlap with TriviaQA: 3606 (removed 4)
+
+Saved: train=3000, val=500, test=1000, ood=1000
+
+## Stats table
+Split         N   Mean Q len (words)   Mean aliases
+----------------------------------------------------
+train      3000                 13.8           26.1
+val         500                 13.9           27.1
+test       1000                 13.8           25.9
+ood        1000                  9.2            1.8
+
+## Sample rows
+
+Train:
+  [tqa_train:wh_3317] Q: What was the name of the U.S. Space station , launched into ...
+       Gold: ['skylab', 'Skylab 5', 'Skylab One']
+  [tqa_train:qw_10546] Q: Britain's largest suspension bridge crosses which river?...
+       Gold: ['humber england', 'River Humber', 'Humber (England)']
+  [tqa_train:tc_2760] Q: "What are classified by their measurement in degrees as ""ri...
+       Gold: ['angle tribe', 'Angili', 'Angles (tribe)']
+  [tqa_train:odql_7880] Q: Name the twin city to Minneapolis on the other side of the M...
+       Gold: ['Paul of Tarsus', 'Saul of tarsus', 'apostle paulus']
+  [tqa_train:odql_6075] Q: Which Czech tennis player knocked out Andy Murray in the fou...
+       Gold: ['tomáš krupa', 'THOMAS BERDYCH', 'berdych']
+
+OOD (NQ-Open):
+  [nq_ood:0] Q: the temperature of gas is proportional to the...
+       Gold: ['volume']
+  [nq_ood:1] Q: when did britain set up east indian trading company...
+       Gold: ['31 December 1600']
+  [nq_ood:2] Q: i want to be with you everywhere song...
+       Gold: ['Everywhere']
+  [nq_ood:3] Q: who is regarded as the founder of psychoanalysis...
+       Gold: ['Austrian neurologist Sigmund Freud', 'Sigmund Freud']
+  [nq_ood:4] Q: what is the population of fayetteville north carolina...
+       Gold: ['204,408 in 2013']
+
+## GATE assertions
+  ✓ Row counts match flags
+  ✓ No question overlaps across splits
+  ✓ All gold_answers non-empty
+
+P2 GATE: PASSED
