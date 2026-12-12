@@ -1,0 +1,1008 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+======================================================================
+P3: ANSWER GENERATION AND LABELING
+======================================================================
+Device: cuda, dtype: torch.float16
+[load_model_and_tokenizer] model=Qwen/Qwen2.5-3B-Instruct, dtype=torch.float16
+[load_model_and_tokenizer] CUDA available: True, compute capability: (7, 5)
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files:  50%|█████     | 1/2 [00:32<00:32, 32.19s/it]Fetching 2 files: 100%|██████████| 2/2 [00:32<00:00, 16.09s/it]
+Loading weights:   0%|          | 0/434 [00:00<?, ?it/s]Loading weights:   0%|          | 1/434 [00:00<03:52,  1.86it/s]Loading weights:  12%|█▏        | 51/434 [00:00<00:03, 102.98it/s]Loading weights:  18%|█▊        | 77/434 [00:00<00:03, 116.10it/s]Loading weights:  23%|██▎       | 99/434 [00:00<00:02, 128.63it/s]Loading weights:  27%|██▋       | 118/434 [00:01<00:02, 138.89it/s]Loading weights:  32%|███▏      | 137/434 [00:01<00:02, 134.63it/s]Loading weights:  37%|███▋      | 159/434 [00:01<00:02, 134.92it/s]Loading weights:  42%|████▏     | 183/434 [00:01<00:01, 146.57it/s]Loading weights:  48%|████▊     | 207/434 [00:01<00:01, 141.15it/s]Loading weights:  51%|█████▏    | 223/434 [00:01<00:01, 143.86it/s]Loading weights:  56%|█████▌    | 243/434 [00:02<00:01, 130.19it/s]Loading weights:  62%|██████▏   | 267/434 [00:02<00:01, 152.40it/s]Loading weights:  65%|██████▌   | 284/434 [00:02<00:00, 153.48it/s]Loading weights:  69%|██████▉   | 301/434 [00:02<00:00, 152.82it/s]Loading weights:  73%|███████▎  | 317/434 [00:02<00:00, 138.41it/s]Loading weights:  78%|███████▊  | 339/434 [00:02<00:00, 143.62it/s]Loading weights:  84%|████████▎ | 363/434 [00:02<00:00, 148.03it/s]Loading weights:  87%|████████▋ | 379/434 [00:02<00:00, 150.49it/s]Loading weights:  91%|█████████ | 395/434 [00:02<00:00, 152.35it/s]Loading weights:  95%|█████████▍| 412/434 [00:03<00:00, 148.41it/s]Loading weights: 100%|██████████| 434/434 [00:03<00:00, 135.70it/s]
+
+## Processing train...
+  compute_transition_scores sig: (sequences: torch.Tensor, scores: tuple[torch.Tensor], beam_indices: torch.Tensor | None = None, normalize_logits: bool = False) -> torch.Tensor
+  train:   0%|          | 0/94 [00:00<?, ?it/s]  train:   1%|          | 1/94 [00:02<03:41,  2.38s/it]  train:   2%|▏         | 2/94 [00:03<02:26,  1.59s/it]  train:   3%|▎         | 3/94 [00:04<02:00,  1.32s/it]  train:   4%|▍         | 4/94 [00:05<01:41,  1.13s/it]  train:   5%|▌         | 5/94 [00:06<01:40,  1.13s/it]  train:   6%|▋         | 6/94 [00:07<01:31,  1.04s/it]  train:   7%|▋         | 7/94 [00:08<01:43,  1.19s/it]  train:   9%|▊         | 8/94 [00:09<01:41,  1.18s/it]  train:  10%|▉         | 9/94 [00:11<01:38,  1.15s/it]  train:  11%|█         | 10/94 [00:11<01:30,  1.07s/it]  train:  12%|█▏        | 11/94 [00:13<01:30,  1.10s/it]  train:  13%|█▎        | 12/94 [00:13<01:25,  1.05s/it]  train:  14%|█▍        | 13/94 [00:14<01:20,  1.01it/s]  train:  15%|█▍        | 14/94 [00:16<01:31,  1.15s/it]  train:  16%|█▌        | 15/94 [00:17<01:25,  1.08s/it]  train:  17%|█▋        | 16/94 [00:18<01:21,  1.04s/it]  train:  18%|█▊        | 17/94 [00:19<01:15,  1.02it/s]  train:  19%|█▉        | 18/94 [00:20<01:31,  1.20s/it]  train:  20%|██        | 19/94 [00:21<01:24,  1.13s/it]  train:  21%|██▏       | 20/94 [00:23<01:27,  1.19s/it]  train:  22%|██▏       | 21/94 [00:24<01:30,  1.24s/it]  train:  23%|██▎       | 22/94 [00:25<01:24,  1.17s/it]  train:  24%|██▍       | 23/94 [00:26<01:18,  1.10s/it]  train:  26%|██▌       | 24/94 [00:27<01:24,  1.20s/it]  train:  27%|██▋       | 25/94 [00:28<01:17,  1.13s/it]  train:  28%|██▊       | 26/94 [00:29<01:11,  1.05s/it]  train:  29%|██▊       | 27/94 [00:30<01:07,  1.01s/it]  train:  30%|██▉       | 28/94 [00:32<01:16,  1.16s/it]  train:  31%|███       | 29/94 [00:33<01:11,  1.10s/it]  train:  32%|███▏      | 30/94 [00:33<01:07,  1.06s/it]  train:  33%|███▎      | 31/94 [00:35<01:09,  1.10s/it]  train:  34%|███▍      | 32/94 [00:36<01:06,  1.07s/it]  train:  35%|███▌      | 33/94 [00:37<01:08,  1.12s/it]  train:  36%|███▌      | 34/94 [00:38<01:08,  1.14s/it]  train:  37%|███▋      | 35/94 [00:39<01:02,  1.06s/it]  train:  38%|███▊      | 36/94 [00:40<01:01,  1.06s/it]  train:  39%|███▉      | 37/94 [00:41<01:01,  1.08s/it]  train:  40%|████      | 38/94 [00:42<01:02,  1.12s/it]  train:  41%|████▏     | 39/94 [00:43<00:59,  1.09s/it]  train:  43%|████▎     | 40/94 [00:44<00:58,  1.09s/it]  train:  44%|████▎     | 41/94 [00:46<01:08,  1.30s/it]  train:  45%|████▍     | 42/94 [00:47<01:01,  1.18s/it]  train:  46%|████▌     | 43/94 [00:48<00:57,  1.12s/it]  train:  47%|████▋     | 44/94 [00:50<01:06,  1.33s/it]  train:  48%|████▊     | 45/94 [00:52<01:08,  1.40s/it]  train:  49%|████▉     | 46/94 [00:53<01:03,  1.31s/it]  train:  50%|█████     | 47/94 [00:54<00:58,  1.24s/it]  train:  51%|█████     | 48/94 [00:55<00:56,  1.23s/it]  train:  52%|█████▏    | 49/94 [00:56<00:57,  1.27s/it]  train:  53%|█████▎    | 50/94 [00:58<00:56,  1.29s/it]  train:  54%|█████▍    | 51/94 [00:59<01:01,  1.43s/it]  train:  55%|█████▌    | 52/94 [01:01<00:59,  1.41s/it]  train:  56%|█████▋    | 53/94 [01:02<00:53,  1.31s/it]  train:  57%|█████▋    | 54/94 [01:03<00:50,  1.25s/it]  train:  59%|█████▊    | 55/94 [01:04<00:44,  1.14s/it]  train:  60%|█████▉    | 56/94 [01:05<00:47,  1.26s/it]  train:  61%|██████    | 57/94 [01:07<00:48,  1.32s/it]  train:  62%|██████▏   | 58/94 [01:08<00:47,  1.32s/it]  train:  63%|██████▎   | 59/94 [01:09<00:44,  1.27s/it]  train:  64%|██████▍   | 60/94 [01:10<00:40,  1.20s/it]  train:  65%|██████▍   | 61/94 [01:11<00:37,  1.14s/it]  train:  66%|██████▌   | 62/94 [01:12<00:36,  1.14s/it]  train:  67%|██████▋   | 63/94 [01:13<00:34,  1.10s/it]  train:  68%|██████▊   | 64/94 [01:15<00:34,  1.15s/it]  train:  69%|██████▉   | 65/94 [01:16<00:32,  1.12s/it]  train:  70%|███████   | 66/94 [01:17<00:30,  1.10s/it]  train:  71%|███████▏  | 67/94 [01:18<00:30,  1.14s/it]  train:  72%|███████▏  | 68/94 [01:19<00:28,  1.11s/it]  train:  73%|███████▎  | 69/94 [01:21<00:31,  1.26s/it]  train:  74%|███████▍  | 70/94 [01:22<00:28,  1.20s/it]  train:  76%|███████▌  | 71/94 [01:23<00:29,  1.27s/it]  train:  77%|███████▋  | 72/94 [01:24<00:27,  1.25s/it]  train:  78%|███████▊  | 73/94 [01:26<00:26,  1.27s/it]  train:  79%|███████▊  | 74/94 [01:27<00:25,  1.30s/it]  train:  80%|███████▉  | 75/94 [01:28<00:24,  1.30s/it]  train:  81%|████████  | 76/94 [01:30<00:23,  1.32s/it]  train:  82%|████████▏ | 77/94 [01:32<00:24,  1.46s/it]  train:  83%|████████▎ | 78/94 [01:34<00:26,  1.65s/it]  train:  84%|████████▍ | 79/94 [01:35<00:23,  1.60s/it]  train:  85%|████████▌ | 80/94 [01:37<00:24,  1.75s/it]  train:  86%|████████▌ | 81/94 [01:38<00:20,  1.56s/it]  train:  87%|████████▋ | 82/94 [01:40<00:17,  1.47s/it]  train:  88%|████████▊ | 83/94 [01:41<00:15,  1.38s/it]  train:  89%|████████▉ | 84/94 [01:42<00:14,  1.45s/it]  train:  90%|█████████ | 85/94 [01:44<00:12,  1.36s/it]  train:  91%|█████████▏| 86/94 [01:46<00:12,  1.56s/it]  train:  93%|█████████▎| 87/94 [01:47<00:10,  1.45s/it]  train:  94%|█████████▎| 88/94 [01:48<00:08,  1.47s/it]  train:  95%|█████████▍| 89/94 [01:50<00:07,  1.41s/it]  train:  96%|█████████▌| 90/94 [01:51<00:05,  1.34s/it]  train:  97%|█████████▋| 91/94 [01:52<00:04,  1.40s/it]  train:  98%|█████████▊| 92/94 [01:54<00:02,  1.43s/it]  train:  99%|█████████▉| 93/94 [01:56<00:01,  1.66s/it]  train: 100%|██████████| 94/94 [01:58<00:00,  1.74s/it]  train: 100%|██████████| 94/94 [01:58<00:00,  1.26s/it]
+  train: 13335 tokens in 114.3s = 116.7 tok/s, dtype=torch.float16
+
+======================================================================
+SPLIT: train
+======================================================================
+  n = 3000
+  wrong rate = 0.574
+  mean n_tokens = 3.4
+
+--- 40 random samples (Q, gold[0], answer, y) ---
+  Q: "In the Bible, for what ""price"" did Esau sell his birthrig
+  G: pottage of lentils genesis 25 29 34
+  A: His birthright was sold for a price of stew.
+  y=1  ntok=11  mlp=-0.24  ftmx=0.249
+
+  Q: What common boy's name (English language Christian or first 
+  G: peter disambiguation
+  A: Christopher
+  y=1  ntok=1  mlp=-0.65  ftmx=0.520
+
+  Q: The Yas Bay Circuit used in Formula One for the first time i
+  G: Abu Zaby
+  A: Yas Marina Championship
+  y=1  ntok=4  mlp=-0.46  ftmx=0.405
+
+  Q: Who was the Prince of Wales killed by forces of Edward 1st i
+  G: Llywelyn
+  A: Llywelyn the Last
+  y=0  ntok=6  mlp=-0.27  ftmx=0.593
+
+  Q: What round comes after Double Jeopardy?
+  G: final jeopardy disambiguation
+  A: Final Jeopardy
+  y=0  ntok=4  mlp=-0.01  ftmx=0.999
+
+  Q: What singer was backed by band known as Crazy Horse?
+  G: neil young with crazy horse
+  A: Neil Young
+  y=0  ntok=2  mlp=-0.05  ftmx=0.911
+
+  Q: The Manacle Rocks lie off the coast of which English county?
+  G: Cornwall
+  A: Devon
+  y=1  ntok=2  mlp=-0.09  ftmx=0.839
+
+  Q: George Harrison was deported from which city where the early
+  G: Hambro'
+  A: New York City
+  y=1  ntok=3  mlp=-0.45  ftmx=0.268
+
+  Q: What did the Festival International du Film become in 2002?
+  G: cannes festival
+  A: Festival of the Cinéastes de Qualité
+  y=1  ntok=10  mlp=-0.63  ftmx=0.669
+
+  Q: The creation of what famous and anthemic song is officially 
+  G: Waltzing Mathilda
+  A: Waltzing Matilda
+  y=0  ntok=5  mlp=-0.01  ftmx=0.969
+
+  Q: Which country is ruled by the holder of the Chrysanthemum th
+  G: Etymology of Japan
+  A: Japan
+  y=0  ntok=1  mlp=-0.00  ftmx=1.000
+
+  Q: How many husbands did the Wife of Bath have, as reported in 
+  G: Five
+  A: Two
+  y=1  ntok=1  mlp=-0.69  ftmx=0.503
+
+  Q: What city hosted the 2007 World Athletics Championships?
+  G: Ohosaka, Ohosaka
+  A: Berlin
+  y=1  ntok=1  mlp=-0.35  ftmx=0.702
+
+  Q: Which writer born in Dublin in 1854 died in Paris in 1900?
+  G: flahertie
+  A: James Joyce
+  y=1  ntok=2  mlp=-0.44  ftmx=0.426
+
+  Q: If there are 100 pennies in a Pound, then there are 100 what
+  G: Poisha
+  A: 100 paisa
+  y=0  ntok=5  mlp=-0.19  ftmx=0.894
+
+  Q: Petite Sirah, Tempranillo, Vespolina, and Gamay are varietie
+  G: grape
+  A: Wine grapes
+  y=0  ntok=3  mlp=-0.49  ftmx=0.652
+
+  Q: Which English comedian has joined Amanda Holden as one of th
+  G: Michael McIntyre (comedian)
+  A: Lenny Henry
+  y=1  ntok=3  mlp=-0.89  ftmx=0.155
+
+  Q: What is the name of the Scottish systems administrator, accu
+  G: Gary McKINNON
+  A: Gordon Lang
+  y=1  ntok=3  mlp=-1.66  ftmx=0.110
+
+  Q: "Who flips the tiles on ""Wheel of Fortune""?"
+  G: Vanna Marie White
+  A: Vanna White
+  y=0  ntok=3  mlp=-0.38  ftmx=0.979
+
+  Q: 'The World of Crinkley Bottom', a tourist attraction based o
+  G: Morecambe
+  A: Blackpool
+  y=1  ntok=2  mlp=-0.56  ftmx=0.332
+
+  Q: In which northern English city will you find the Royal Armou
+  G: leodensian
+  A: Middlesbrough
+  y=1  ntok=4  mlp=-0.31  ftmx=0.305
+
+  Q: I can run, but I can't walk. I've got a mouth, but I can't t
+  G: The River (film)
+  A: coffin
+  y=1  ntok=1  mlp=-1.12  ftmx=0.326
+
+  Q: Which American colony became a self-governing commonwealth a
+  G: freely associated state of puerto rico
+  A: Guam
+  y=1  ntok=2  mlp=-0.04  ftmx=0.925
+
+  Q: Where in Europe was much of Evita filmed?
+  G: hongrie
+  A: Argentina scenes were filmed in Malta
+  y=1  ntok=6  mlp=-0.62  ftmx=0.517
+
+  Q: At which Paris airfield did Charles Lindbergh complete the f
+  G: lebourget
+  A: Le Bourget Airport
+  y=0  ntok=4  mlp=-0.25  ftmx=0.865
+
+  Q: Which British Player won the 2009 British Women's Open Golf 
+  G: catriona matthew
+  A: Sue Heppell
+  y=1  ntok=5  mlp=-0.95  ftmx=0.227
+
+  Q: Who founded a model village on the River Aire near Bradford 
+  G: sir titus salt
+  A: Henry Cole
+  y=1  ntok=2  mlp=-0.74  ftmx=0.442
+
+  Q: """House music"" originated in clubs in which city?"
+  G: Chichago
+  A: Chicago
+  y=0  ntok=1  mlp=-0.02  ftmx=0.982
+
+  Q: Other than humans, what are the only animals that have sex f
+  G: 🐬
+  A: Monkeys
+  y=1  ntok=2  mlp=-0.51  ftmx=0.375
+
+  Q: Name the manufacturer of the British World War II bomber the
+  G: Toppop3
+  A: Vickers Armstrongs
+  y=1  ntok=4  mlp=-0.07  ftmx=0.779
+
+  Q: On a menu in Italy what are pomodori?
+  G: Potato potato
+  A: Tomatoes
+  y=0  ntok=2  mlp=-0.00  ftmx=0.999
+
+  Q: What type of weather condition is a Meltemi?
+  G: Wind Cycle
+  A: Sea breeze
+  y=0  ntok=2  mlp=-0.52  ftmx=0.362
+
+  Q: "What Scottish pattern is often called ""plaid"" in the Unit
+  G: Balmoral tartan
+  A: Tartan
+  y=0  ntok=3  mlp=-0.02  ftmx=0.938
+
+  Q: The stars Rigel and Bellatrix are in which constellation?
+  G: ORION
+  A: Orion
+  y=0  ntok=2  mlp=-0.02  ftmx=0.970
+
+  Q: What type of animal is said to never forget?
+  G: elephant rage
+  A: Ghost shrimp
+  y=1  ntok=2  mlp=-0.82  ftmx=0.311
+
+  Q: John Gay's musical play, 'The Beggar's Opera' features a hig
+  G: Macheath
+  A: Macheath
+  y=0  ntok=3  mlp=-0.03  ftmx=0.971
+
+  Q: Queen Salote Tubou ruled over which country from 1918 to 196
+  G: matahau tonga
+  A: Tonga
+  y=0  ntok=2  mlp=-0.04  ftmx=0.939
+
+  Q: "Tom and Ben Cooper play international cricket for which ""n
+  G: Pays-Bas
+  A: Fiji
+  y=1  ntok=2  mlp=-0.60  ftmx=0.311
+
+  Q: In what year were first and second class stamps introduced i
+  G: one thousand nine hundred and sixty eight
+  A: 1840
+  y=1  ntok=4  mlp=-0.01  ftmx=1.000
+
+  Q: What is the most valuable publicly-traded company in the wor
+  G: apple
+  A: Apple
+  y=0  ntok=1  mlp=-0.02  ftmx=0.977
+
+  --- 15 most confident WRONG answers (lowest mean_logprob) ---
+  mlp=-2.580  Q: At the 2012 London Olympics, who won the first eve  A: Russia  G: adams nicola
+  mlp=-2.219  Q: Who, along with Rachel Riley and Susie Dent, will   A: Jonny Benjamin  G: Oswald Jamison
+  mlp=-2.208  Q: Which country does the airline Sansa come from?  A: Spain  G: sport in costa rica
+  mlp=-2.068  Q: "Who succeeded Carol Vorderman on the TV quiz show  A: Mark Rees  G: RACHEL RILEY
+  mlp=-2.034  Q: What is the more common name for the Moorland shru  A: Crossing bog moss  G: Heather
+  mlp=-2.026  Q: "Cricket. Who was the batsman when Shane Warne bow  A: Gary Dawson  G: michael william gatting obe
+  mlp=-1.985  Q: Which comedian is known as The Pub Landlord  A: Mark Reeve  G: al murray
+  mlp=-1.967  Q: In the Pink Panther series of films, who is Clouse  A: Thunderball  G: Pink panther
+  mlp=-1.959  Q: "What 1967 film had the tagline ""This is Benjamin  A: The Sting  G: Ben Braddock
+  mlp=-1.947  Q: Who won four consecutive Commonwealth Singles Gold  A: John Walker  G: DAVID BRYANT
+  mlp=-1.883  Q: What is the name of the man in the 1969 5th Dimens  A: John Holt  G: Bill
+  mlp=-1.878  Q: Who famously lived to regret saying “You can’t win  A: Tom Osborne  G: alan hanssen
+  mlp=-1.855  Q: Who was the only Crossroads character to appear in  A: Lip Panzini  G: jill
+  mlp=-1.847  Q: In Hanna and Barbera's TV cartoons base on The Add  A: James Karen  G: John Astin
+  mlp=-1.840  Q: G.G.R. is which 1992 Al Pacino and Jack Lemmon dra  A: Take Care  G: Glen Garry Glen Ross
+
+  --- 15 least confident CORRECT answers (highest mean_logprob) ---
+  mlp=-0.000  Q: In which year did Charles Lindbergh make the first  A: 1927  G: one thousand, nine hundred and twenty-seven
+  mlp=-0.000  Q: In which year was the Six Day War fought between I  A: 1967  G: one thousand, nine hundred and sixty-seven
+  mlp=-0.000  Q: What is the next highest prime number above 53?  A: 59  G: 59
+  mlp=-0.000  Q: How many chromosomes are in a human body cell?  A: 46  G: forty six
+  mlp=-0.000  Q: What is the square root of 529?  A: 23  G: 23
+  mlp=-0.000  Q: In August of which year did the building of the Be  A: 1961  G: 1961
+  mlp=-0.000  Q: How many seconds are there in an hour?  A: 3600  G: 3600
+  mlp=-0.000  Q: Gorbachev became Soviet Premier in which year ?  A: 1985  G: 1985
+  mlp=-0.000  Q: In what year did British women first get the vote?  A: 1918  G: one thousand nine hundred and eighteen
+  mlp=-0.000  Q: In which year did Superman appear in comics for th  A: 1938  G: one thousand nine hundred and thirty eight
+  mlp=-0.000  Q: In what year was the very first episode of 'Doctor  A: 1963  G: one thousand, nine hundred and sixty-three
+  mlp=-0.000  Q: Who wrote The Interpretation of Dreams in 1899?  A: Sigmund Freud  G: Siegmund Freud
+  mlp=-0.000  Q: The fall of the Berlin Wall began on November 9th   A: 1989  G: one thousand nine hundred and eighty nine
+  mlp=-0.000  Q: How many acres are there in one square mile?  A: 640  G: six hundred and forty
+  mlp=-0.000  Q: On which Apollo mission did Armstrong and Aldrin l  A: Apollo 11  G: apolo 11
+
+## Processing val...
+  compute_transition_scores sig: (sequences: torch.Tensor, scores: tuple[torch.Tensor], beam_indices: torch.Tensor | None = None, normalize_logits: bool = False) -> torch.Tensor
+  val:   0%|          | 0/16 [00:00<?, ?it/s]  val:   6%|▋         | 1/16 [00:01<00:20,  1.35s/it]  val:  12%|█▎        | 2/16 [00:02<00:19,  1.37s/it]  val:  19%|█▉        | 3/16 [00:04<00:18,  1.40s/it]  val:  25%|██▌       | 4/16 [00:05<00:14,  1.24s/it]  val:  31%|███▏      | 5/16 [00:06<00:14,  1.32s/it]  val:  38%|███▊      | 6/16 [00:07<00:12,  1.23s/it]  val:  44%|████▍     | 7/16 [00:09<00:11,  1.29s/it]  val:  50%|█████     | 8/16 [00:10<00:09,  1.25s/it]  val:  56%|█████▋    | 9/16 [00:11<00:08,  1.19s/it]  val:  62%|██████▎   | 10/16 [00:13<00:08,  1.41s/it]  val:  69%|██████▉   | 11/16 [00:14<00:07,  1.44s/it]  val:  75%|███████▌  | 12/16 [00:15<00:05,  1.36s/it]  val:  81%|████████▏ | 13/16 [00:17<00:04,  1.37s/it]  val:  88%|████████▊ | 14/16 [00:18<00:02,  1.33s/it]  val:  94%|█████████▍| 15/16 [00:19<00:01,  1.28s/it]  val: 100%|██████████| 16/16 [00:21<00:00,  1.32s/it]  val: 100%|██████████| 16/16 [00:21<00:00,  1.32s/it]
+  val: 2238 tokens in 20.5s = 109.4 tok/s, dtype=torch.float16
+
+======================================================================
+SPLIT: val
+======================================================================
+  n = 500
+  wrong rate = 0.546
+  mean n_tokens = 3.5
+
+--- 40 random samples (Q, gold[0], answer, y) ---
+  Q: The Channel Islands are in which shipping forecast sea area?
+  G: Portland (disambiguation)
+  A: Cêmar
+  y=1  ntok=3  mlp=-1.11  ftmx=0.354
+
+  Q: What is the currency of the middle eastern country of Qatar?
+  G: rial
+  A: Qatari riyal
+  y=0  ntok=6  mlp=-0.06  ftmx=0.999
+
+  Q: Jeanne Louise Calment, the only person confirmed to have rea
+  G: etymology of france
+  A: France
+  y=0  ntok=1  mlp=-0.00  ftmx=1.000
+
+  Q: What is the main currency of Croatia?
+  G: KUNA (disambiguation)
+  A: Kuna
+  y=0  ntok=2  mlp=-0.01  ftmx=0.999
+
+  Q: Which author writes about the Italian policeman Aurelio Zen?
+  G: michael dibdin
+  A: Giulio Montaldo
+  y=1  ntok=5  mlp=-0.36  ftmx=0.748
+
+  Q: What French wine region ends in the letter x?
+  G: burdigala
+  A: There isn't any French wine region that ends in the letter "x".
+  y=1  ntok=15  mlp=-0.13  ftmx=0.546
+
+  Q: Which is the principal town on the Isle of Skye?
+  G: Glengrasco
+  A: Collected town of Kyle of Lochalsh
+  y=1  ntok=9  mlp=-0.60  ftmx=0.203
+
+  Q: Who in the Bible was ordered to sacrifice his son as a burnt
+  G: Avrohom
+  A: Abraham
+  y=0  ntok=2  mlp=-0.01  ftmx=0.999
+
+  Q: Where on the human body is the lunula?
+  G: Fingernails
+  A: 指甲床的前端
+  y=1  ntok=4  mlp=-0.78  ftmx=0.518
+
+  Q: What was the name of the state that seceded from Nigeria in 
+  G: Nigeria-Biafra war
+  A: Biafra
+  y=0  ntok=3  mlp=-0.01  ftmx=0.996
+
+  Q: "Which 20th century musical is based on Shakespeare's ""Rome
+  G: Gee, Officer Krupke
+  A: West Side Story
+  y=0  ntok=3  mlp=-0.00  ftmx=0.993
+
+  Q: Which country has the most time zones?
+  G: russian citizen
+  A: Russia
+  y=0  ntok=1  mlp=-0.39  ftmx=0.675
+
+  Q: Where is the region known as Transylvania?
+  G: Roumanie
+  A: Romania
+  y=0  ntok=2  mlp=-0.11  ftmx=0.806
+
+  Q: Which female singer reached number one in the UK charts in O
+  G: One Day At A Time (song)
+  A: Van Morrison
+  y=1  ntok=2  mlp=-1.29  ftmx=0.110
+
+  Q: Terry Gene Bollea is the real name of which wrestler turned 
+  G: Terry Boulder
+  A: Hulk Hogan
+  y=0  ntok=3  mlp=-0.37  ftmx=0.347
+
+  Q: Which river forms part of the border between Germany and Pol
+  G: The Oder
+  A: Oder River
+  y=0  ntok=3  mlp=-0.28  ftmx=0.473
+
+  Q: In which area of the world is Queen Maud Land situated?
+  G: Antarktis
+  A: Antarctica
+  y=0  ntok=3  mlp=-0.11  ftmx=0.966
+
+  Q: Which fictional seafarer is the hero of Dudley Pope's novels
+  G: Nicholas Ramage
+  A: Captain Carrot Jones
+  y=1  ntok=4  mlp=-1.17  ftmx=0.737
+
+  Q: The eyes of Dr. T. J. Eckleberg are a dominant symbol in whi
+  G: The Great Gatsby
+  A: The Great Gatsby
+  y=0  ntok=4  mlp=-0.10  ftmx=0.923
+
+  Q: What is the name of the planet discovered in 1781 by William
+  G: sol vii
+  A: Titania
+  y=1  ntok=2  mlp=-0.13  ftmx=0.792
+
+  Q: Which comedienne had the catchphrase 'She knows, y'know'?
+  G: Hilda Baker
+  A: Whitney Cummings
+  y=1  ntok=4  mlp=-0.30  ftmx=0.591
+
+  Q: Who wrote 'The ABC Murders' on which the 1965 movie 'The Alp
+  G: Mary Westmacott
+  A: Agatha Christie
+  y=0  ntok=3  mlp=-0.37  ftmx=0.335
+
+  Q: The extinct Moa was the largest ever what …. to live on Eart
+  G: Avafauna
+  A: bird
+  y=0  ntok=1  mlp=-0.00  ftmx=0.997
+
+  Q: Who was the female lead in the various 'Road to ' films?
+  G: Dorthy Lamour
+  A: Sally Field
+  y=1  ntok=3  mlp=-0.27  ftmx=0.566
+
+  Q: What is the next in this series: Conrad Hilton, Michael Wild
+  G: Richard Burton (actor)
+  A: Richard Harris
+  y=1  ntok=2  mlp=-0.63  ftmx=0.355
+
+  Q: Which remote island in the Outer Hebrides was evacuated in 1
+  G: st kilda disambiguation
+  A: North Uist
+  y=1  ntok=3  mlp=-0.39  ftmx=0.360
+
+  Q: Kingsford Smith Airport serves which Commonwealth city?
+  G: Sydneians
+  A: Sydney
+  y=0  ntok=2  mlp=-0.03  ftmx=0.934
+
+  Q: Which African mammal, one of the first names in a dictionary
+  G: aardwark
+  A: African elephant
+  y=1  ntok=3  mlp=-0.04  ftmx=0.982
+
+  Q: If Manhattan is the financial hub of New York, the area of P
+  G: shanghai architecture images
+  A: Shanghai
+  y=0  ntok=2  mlp=-0.02  ftmx=0.992
+
+  Q: British MP Edwina Currie wrote the novel ‘Chasing ‘what’?
+  G: Manhoods
+  A: Chasing Rainbows
+  y=1  ntok=4  mlp=-0.48  ftmx=0.992
+
+  Q: The name of which American sports team has its origin in how
+  G: Brooklyn Dodgers
+  A: Cincinnati Reds
+  y=1  ntok=3  mlp=-0.63  ftmx=0.278
+
+  Q: Of which Irish county is Tralee the county town?
+  G: Kerri
+  A: County Kerry
+  y=0  ntok=2  mlp=-0.06  ftmx=0.894
+
+  Q: n which country would you find both the rivers Oder and Vist
+  G: Polland
+  A: Poland
+  y=0  ntok=2  mlp=-0.00  ftmx=0.999
+
+  Q: To which family of trees does the osier belong?
+  G: salix
+  A: Salix
+  y=0  ntok=2  mlp=-0.22  ftmx=0.980
+
+  Q: Who are Vladimir and Estragon waiting for in a 1950’s play b
+  G: Godot
+  A: Godot
+  y=0  ntok=2  mlp=-0.30  ftmx=0.555
+
+  Q: According to circus owner P. T. Barnum, whose first show beg
+  G: sucker
+  A: average person
+  y=1  ntok=2  mlp=-0.45  ftmx=0.430
+
+  Q: Spain has been through the upheaval of civil war more than o
+  G: 1936 39
+  A: 1936-1939
+  y=1  ntok=9  mlp=-0.00  ftmx=1.000
+
+  Q: Who led the Muslim army to victory against the Meccans in th
+  G: Rasoolullah Sallallahu
+  A: Muhammad led the Muslim army.
+  y=0  ntok=7  mlp=-0.26  ftmx=0.727
+
+  Q: After which goddess is the the capital of Greece named?
+  G: Ἀσάνα
+  A: Athena
+  y=0  ntok=3  mlp=-0.04  ftmx=0.995
+
+  Q: The 'Ridolfi Plot' was a Roman Catholic plot to kill which E
+  G: Queen Elisabeth I
+  A: Elizabeth I
+  y=0  ntok=2  mlp=-0.00  ftmx=0.991
+
+  --- 15 most confident WRONG answers (lowest mean_logprob) ---
+  mlp=-1.835  Q: Australian professional golfer Greg Norman is know  A: Hangman  G: shark film
+  mlp=-1.681  Q: Ben’s first success as a writer was in co-writing   A: Cheers  G: The Young One's
+  mlp=-1.649  Q: In 'Toy Story 2' what was the character 'Bullseye'  A: A cow  G: H-O-R-S-E
+  mlp=-1.605  Q: Translating as Fox from the Spanish, what is the m  A: Kida  G: Diego de la Vega
+  mlp=-1.528  Q: In which 1955 film does Boccherini’s String Quarte  A: The Four Seasons  G: lady killers
+  mlp=-1.478  Q: "Which Scottish author wrote ""A Good Man in Afric  A: Timothy Williams  G: William Boyd (disambiguation)
+  mlp=-1.465  Q: "In the 1995, Wallace and Gromit film, ""A Close S  A: Wendy  G: PRESTON
+  mlp=-1.417  Q: "In June 2009, who was found dead in his room at t  A: Brad Pitt  G: john arthur carradine
+  mlp=-1.411  Q: Which Worcester-based firm is the main manufacture  A: Bouche Brothers  G: lea perrin
+  mlp=-1.366  Q: Which word can go before Force, Day and Load to ma  A: Strength  G: wrk
+  mlp=-1.365  Q: The plant soleirolia soleirolii of the nettle fami  A: green wonder  G: Mother of thousands
+  mlp=-1.333  Q: What was the title of Stevie Wonder's 1977 tribute  A: Institutionalized  G: Sir Duke
+  mlp=-1.318  Q: Who has been horse racing's National Hunt champion  A: Ryan Harvey  G: Anthony Peter McCoy
+  mlp=-1.310  Q: What surname is shared by a member of the cabinet   A: Thatcher  G: alexender
+  mlp=-1.289  Q: Which female singer reached number one in the UK c  A: Van Morrison  G: One Day At A Time (song)
+
+  --- 15 least confident CORRECT answers (highest mean_logprob) ---
+  mlp=-0.000  Q: Conventionally how many books are in the Bible's N  A: 27  G: 27
+  mlp=-0.000  Q: During which year was Mary, Queen of Scots, execut  A: 1587  G: one thousand, five hundred and eighty-seven
+  mlp=-0.000  Q: During which year was Washington DC declared the c  A: 1790  G: 1790
+  mlp=-0.000  Q: The 2005 film ‘Wolf Creek’ is set in which country  A: Australia  G: austraila
+  mlp=-0.000  Q: What nationality was the composer Anton Bruckner?  A: Austrian  G: Austrian
+  mlp=-0.000  Q: In the human body, which vitamin helps the blood t  A: Vitamin K  G: vitamin k
+  mlp=-0.000  Q: The Visigoth army led by Alaric famously sacked wh  A: Rome  G: capital city of italy
+  mlp=-0.000  Q: The Fynbos, an area of grassland and thicket, lies  A: South Africa  G: ningizimu afrika
+  mlp=-0.000  Q: Which North American State has the nickname The Pe  A: Georgia  G: GEORGIA
+  mlp=-0.000  Q: Gorgonzola cheese is from which country?  A: Italy  G: Italija
+  mlp=-0.000  Q: Ephialtes of Trachis was the traitor who showed th  A: 300  G: three hundred
+  mlp=-0.000  Q: n which country would you find both the rivers Ode  A: Poland  G: Polland
+  mlp=-0.000  Q: In which American State did the Gunfight at the OK  A: Arizona  G: 48th State
+  mlp=-0.000  Q: Jeanne Louise Calment, the only person confirmed t  A: France  G: etymology of france
+  mlp=-0.000  Q: Bujumbura international airport is in which countr  A: Burundi  G: burundians
+
+## Processing test...
+  compute_transition_scores sig: (sequences: torch.Tensor, scores: tuple[torch.Tensor], beam_indices: torch.Tensor | None = None, normalize_logits: bool = False) -> torch.Tensor
+  test:   0%|          | 0/32 [00:00<?, ?it/s]  test:   3%|▎         | 1/32 [00:00<00:30,  1.02it/s]  test:   6%|▋         | 2/32 [00:02<00:30,  1.03s/it]  test:   9%|▉         | 3/32 [00:03<00:31,  1.08s/it]  test:  12%|█▎        | 4/32 [00:04<00:29,  1.07s/it]  test:  16%|█▌        | 5/32 [00:05<00:30,  1.14s/it]  test:  19%|█▉        | 6/32 [00:06<00:27,  1.06s/it]  test:  22%|██▏       | 7/32 [00:07<00:26,  1.05s/it]  test:  25%|██▌       | 8/32 [00:08<00:24,  1.03s/it]  test:  28%|██▊       | 9/32 [00:09<00:24,  1.08s/it]  test:  31%|███▏      | 10/32 [00:10<00:22,  1.02s/it]  test:  34%|███▍      | 11/32 [00:11<00:21,  1.05s/it]  test:  38%|███▊      | 12/32 [00:12<00:20,  1.03s/it]  test:  41%|████      | 13/32 [00:14<00:22,  1.20s/it]  test:  44%|████▍     | 14/32 [00:15<00:21,  1.19s/it]  test:  47%|████▋     | 15/32 [00:16<00:21,  1.26s/it]  test:  50%|█████     | 16/32 [00:18<00:19,  1.25s/it]  test:  53%|█████▎    | 17/32 [00:19<00:19,  1.32s/it]  test:  56%|█████▋    | 18/32 [00:21<00:19,  1.41s/it]  test:  59%|█████▉    | 19/32 [00:22<00:17,  1.31s/it]  test:  62%|██████▎   | 20/32 [00:23<00:16,  1.34s/it]  test:  66%|██████▌   | 21/32 [00:24<00:13,  1.26s/it]  test:  69%|██████▉   | 22/32 [00:25<00:12,  1.25s/it]  test:  72%|███████▏  | 23/32 [00:27<00:11,  1.26s/it]  test:  75%|███████▌  | 24/32 [00:28<00:09,  1.23s/it]  test:  78%|███████▊  | 25/32 [00:29<00:08,  1.20s/it]  test:  81%|████████▏ | 26/32 [00:30<00:07,  1.19s/it]  test:  84%|████████▍ | 27/32 [00:31<00:06,  1.24s/it]  test:  88%|████████▊ | 28/32 [00:33<00:05,  1.27s/it]  test:  91%|█████████ | 29/32 [00:34<00:03,  1.22s/it]  test:  94%|█████████▍| 30/32 [00:35<00:02,  1.23s/it]  test:  97%|█████████▋| 31/32 [00:38<00:01,  1.63s/it]  test: 100%|██████████| 32/32 [00:38<00:00,  1.32s/it]  test: 100%|██████████| 32/32 [00:38<00:00,  1.21s/it]
+  test: 4359 tokens in 37.5s = 116.3 tok/s, dtype=torch.float16
+
+======================================================================
+SPLIT: test
+======================================================================
+  n = 1000
+  wrong rate = 0.603
+  mean n_tokens = 3.4
+
+--- 40 random samples (Q, gold[0], answer, y) ---
+  Q: How many chambers has the heart?
+  G: 4
+  A: Four chambers
+  y=0  ntok=2  mlp=-0.36  ftmx=0.971
+
+  Q: To which family of birds does the Yellowhammer belong?
+  G: bunting
+  A: Emberizidae
+  y=1  ntok=5  mlp=-0.08  ftmx=0.708
+
+  Q: What is the sum of the digits of the product of any number b
+  G: 9
+  A: 0
+  y=1  ntok=1  mlp=-0.36  ftmx=0.697
+
+  Q: Who was the stupidest member of the Bash Street Kids?
+  G: Simply Smiffy
+  A: This question lacks definitive information.
+  y=1  ntok=6  mlp=-0.71  ftmx=0.399
+
+  Q: """Easter Parade"" (1948), starring Judy Garland and Fred As
+  G: i love piano
+  A: Jule Styne and Leo Robin
+  y=1  ntok=7  mlp=-0.49  ftmx=0.293
+
+  Q: Which Central American country boasts the active volcanoes, 
+  G: guatamala
+  A: Guatemala
+  y=0  ntok=2  mlp=-0.00  ftmx=0.997
+
+  Q: Which 2 scientists discovered the structure of DNA, for whic
+  G: structure for deoxyribose nucleic acid
+  A: Watson, Crick
+  y=0  ntok=5  mlp=-0.24  ftmx=0.862
+
+  Q: Mary Ann Summers, one of the castaways stranded on TVs Gilli
+  G: geography of kansas
+  A: Florida
+  y=1  ntok=1  mlp=-1.08  ftmx=0.338
+
+  Q: The US television series ‘Joey’ is a spin-off from which oth
+  G: Friends (show)
+  A: Friends
+  y=0  ntok=1  mlp=-0.12  ftmx=0.888
+
+  Q: Goodge Street tube station is on which London Underground li
+  G: northern disambiguation
+  A: Northern Line
+  y=0  ntok=2  mlp=-0.46  ftmx=0.426
+
+  Q: Which Rossini opera has a title that translates into English
+  G: La Gazza Ladra
+  A: The Thieving Magpie
+  y=0  ntok=5  mlp=-0.33  ftmx=0.549
+
+  Q: Which midtown Manhattan railway station is the busiest in Am
+  G: Penn Central Station
+  A: Penn Station
+  y=0  ntok=2  mlp=-0.37  ftmx=0.497
+
+  Q: What colour are salmon eggs?
+  G: Orangishly
+  A: Pink
+  y=1  ntok=1  mlp=-0.24  ftmx=0.785
+
+  Q: In which year was 'The Boston Tea Party'?
+  G: one thousand, seven hundred and seventy-three
+  A: 1773
+  y=0  ntok=4  mlp=-0.00  ftmx=1.000
+
+  Q: Recep Erdoğan, Abdullah Gül, Bülent Ecevit, and Turgut Özal 
+  G: primeminister
+  A: politicians
+  y=1  ntok=2  mlp=-0.18  ftmx=0.699
+
+  Q: Who recorded the 1968 album 'Astral Weeks'?
+  G: Sir Van Morrison
+  A: Van Morrison
+  y=0  ntok=2  mlp=-0.37  ftmx=0.518
+
+  Q: Give a year in the life of the composer, Henry Purcell?
+  G: 1659 1695
+  A: 1677
+  y=1  ntok=4  mlp=-0.07  ftmx=1.000
+
+  Q: In the Charles Dickens book 'Oliver Twist', who is the bully
+  G: bill sykes
+  A: Fagin's gang
+  y=1  ntok=5  mlp=-0.10  ftmx=0.998
+
+  Q: Pernio is the Latin name for which medical complaint?
+  G: Chilblain
+  A: Frostbite
+  y=1  ntok=3  mlp=-0.33  ftmx=0.375
+
+  Q: What religious holiday immediately follows Halloween?
+  G: solemnity of all saints
+  A: Thanksgiving
+  y=1  ntok=2  mlp=-0.11  ftmx=0.801
+
+  Q: Under what name did Terry the dog achieve fame in a 1939 fil
+  G: TOTO (disambiguation)
+  A: Terry Thomas
+  y=1  ntok=3  mlp=-0.89  ftmx=0.406
+
+  Q: The piddock (Pholadidae and 'angelwings') is a rock-boring?
+  G: malacofauna
+  A: mollusk
+  y=0  ntok=3  mlp=-0.31  ftmx=0.398
+
+  Q: Who starred in and directed the 1993 film “A Bronx Tale”?
+  G: Robert de Nero
+  A: Tommaso "Tom" Maroni
+  y=1  ntok=8  mlp=-0.58  ftmx=0.419
+
+  Q: At which racecourse is the Irish Grand National run?
+  G: Fairyhouse Racecourse
+  A: Aintree
+  y=1  ntok=2  mlp=-0.93  ftmx=0.212
+
+  Q: What was the Japanese name, meaning 'divine wind', that was 
+  G: personnel involved in development of kamikaze defensive tactic
+  A: kamikaze
+  y=0  ntok=4  mlp=-0.32  ftmx=0.340
+
+  Q: By what common name is Hydrated Magnesium Sulphate better kn
+  G: bitter salts
+  A: Epsom Salt
+  y=0  ntok=4  mlp=-0.16  ftmx=1.000
+
+  Q: The term 'brogued' technically refers to a shoe with?
+  G: microperf
+  A: treads or patterns on the sole
+  y=1  ntok=7  mlp=-0.42  ftmx=0.212
+
+  Q: What comes next after Alfa, Bravo, and Charlie?
+  G: Delta
+  A: Delta
+  y=0  ntok=1  mlp=-0.00  ftmx=0.996
+
+  Q: Born in 1947, James Jewel Osterberg is a rock/punk pop singe
+  G: james newell osterberg
+  A: Jimi Hendrix
+  y=1  ntok=4  mlp=-0.02  ftmx=0.913
+
+  Q: What National Park is located in northwestern Wyoming?
+  G: yellowstone national park montana
+  A: Teton Park
+  y=1  ntok=3  mlp=-0.55  ftmx=0.391
+
+  Q: Which film was adapted from a Michael Ondaajte novel and wen
+  G: English Patient
+  A: Schindler's List
+  y=1  ntok=5  mlp=-0.02  ftmx=0.891
+
+  Q: Stretching from Winchester in the west to Eastbourne in the 
+  G: The South Downs
+  A: South Downs National Park
+  y=0  ntok=4  mlp=-0.08  ftmx=0.816
+
+  Q: In the Bible, who was the oldest of Jacob's twelve sons?
+  G: REUBEN
+  A: Reuben
+  y=0  ntok=2  mlp=-0.22  ftmx=0.642
+
+  Q: In which English county was tobacco growing tried on a large
+  G: gloucestershire england
+  A: Norfolk
+  y=1  ntok=2  mlp=-0.55  ftmx=0.332
+
+  Q: What 2009 film by Matt Tyrnauer documents the life of a fash
+  G: Valentino Movie - %22Valentino: The Last Emperor (2008)
+  A: American Born Chinese
+  y=1  ntok=3  mlp=-0.64  ftmx=0.332
+
+  Q: In the 6th century BC, where was the empire of Cyrus the Gre
+  G: jomhuri ye eslami ye iran
+  A: Persia
+  y=0  ntok=2  mlp=-0.17  ftmx=0.816
+
+  Q: Portree is the largest town of which island?
+  G: Eilean a'Cheo
+  A: Skye
+  y=0  ntok=2  mlp=-0.02  ftmx=0.970
+
+  Q: The construction term 'soffit' refers to what aspect of an a
+  G: underside
+  A: underside
+  y=0  ntok=1  mlp=-0.67  ftmx=0.513
+
+  Q: Which country became the world's first black republic upon i
+  G: Republic of haiti
+  A: Haiti
+  y=0  ntok=3  mlp=-0.08  ftmx=0.787
+
+  Q: Which band leader adopted 'In The Mood' as his signature tun
+  G: joe loss lvo obe
+  A: Jack Teagarden
+  y=1  ntok=4  mlp=-0.38  ftmx=0.234
+
+  --- 15 most confident WRONG answers (lowest mean_logprob) ---
+  mlp=-2.017  Q: Who was TV puppet Lenny the Lion’s human partner?  A: Unknown  G: Terry Hall (disambiguation)
+  mlp=-2.002  Q: Name the character played by Harrison Ford in the   A: Michael Weston  G: dr norman spencer
+  mlp=-1.916  Q: At the Freediving Individual World Championships i  A: Sweden  G: New Zealnd
+  mlp=-1.864  Q: Who was the first landlord of the Rovers Return in  A: Albert Briggs  G: jack walker
+  mlp=-1.765  Q: Which English electronic dance music duo was made   A: FR Hudson Brothers  G: Petshop boys
+  mlp=-1.725  Q: In TV's All In The Family what was Mike and Gloria  A: Peter  G: joey song
+  mlp=-1.631  Q: "Who published an autobiography entitled ""A Journ  A: David H. Bailey  G: anthony charles blair
+  mlp=-1.612  Q: What in terms of area, is the smallest county in t  A: Kerry Town  G: louth uk parliament constituency
+  mlp=-1.528  Q: Who was the baddy in the Penelope Pitstop's cartoo  A: The Wumpus  G: The Hooded Claw
+  mlp=-1.503  Q: What song was a UK #1 hit for Mike and the Mechani  A: I'm Sorry  G: living years
+  mlp=-1.494  Q: Who was ‘The voice of the soccer results’, who pas  A: Brian Blessed  G: JAMES ALEXANDER GORDON
+  mlp=-1.474  Q: Which jockey won the English Derby four times betw  A: Bernie White  G: WILLIE CARSON
+  mlp=-1.464  Q: "In which card game can one score ""one for his kn  A: Five Card Draw  G: double skunk
+  mlp=-1.455  Q: Michael Winner was famous as the director of which  A: Hardcase films  G: death wish
+  mlp=-1.451  Q: Which 1981 Duran Duran music video was banned by t  A: Notorious Boys  G: Girls On Film
+
+  --- 15 least confident CORRECT answers (highest mean_logprob) ---
+  mlp=-0.000  Q: In which year did the Japanese attack Pearl Harbor  A: 1941  G: one thousand, nine hundred and forty-one
+  mlp=-0.000  Q: In which year was 'The Boston Tea Party'?  A: 1773  G: one thousand, seven hundred and seventy-three
+  mlp=-0.000  Q: In which year did the world’s first ‘expo’ the Gre  A: 1851  G: 1851
+  mlp=-0.000  Q: Because of an uprising that began in France and qu  A: 1848  G: 1848
+  mlp=-0.000  Q: What is 11,000 divided by 440?  A: 25  G: twenty five
+  mlp=-0.000  Q: In what year was Olaf Palme, Prime Minister of Swe  A: 1986  G: one thousand, nine hundred and eighty-six
+  mlp=-0.000  Q: Gisbome, Hawkes Bay and Marlborough are wine produ  A: New Zealand  G: New Zealnd
+  mlp=-0.000  Q: In which year was the 'Mini' motor car introduced,  A: 1959  G: 1959
+  mlp=-0.000  Q: Marie Antoinette, the wife of King Louis XVI, was   A: Vienna  G: Europe/Vienna
+  mlp=-0.000  Q: What is the capital of Rwanda?  A: Kigali  G: kigali
+  mlp=-0.000  Q: The cluster of stars, known as The Pleiades, lies   A: Taurus  G: taurus song
+  mlp=-0.000  Q: In which year was the General Strike in Britain?  A: 1926  G: one thousand nine hundred and twenty six
+  mlp=-0.000  Q: BBC 2 started its programming on 20 April, in whic  A: 1964  G: one thousand nine hundred and sixty four
+  mlp=-0.000  Q: In what country did the Tamil Tigers fight a civil  A: Sri Lanka  G: ilankai jananayaka
+  mlp=-0.000  Q: Blue Gum and Ironbark are species of which genus o  A: Eucalyptus  G: Gum trees
+
+## Processing ood...
+  compute_transition_scores sig: (sequences: torch.Tensor, scores: tuple[torch.Tensor], beam_indices: torch.Tensor | None = None, normalize_logits: bool = False) -> torch.Tensor
+  ood:   0%|          | 0/32 [00:00<?, ?it/s]  ood:   3%|▎         | 1/32 [00:01<00:33,  1.08s/it]  ood:   6%|▋         | 2/32 [00:02<00:40,  1.36s/it]  ood:   9%|▉         | 3/32 [00:04<00:41,  1.42s/it]  ood:  12%|█▎        | 4/32 [00:05<00:40,  1.44s/it]  ood:  16%|█▌        | 5/32 [00:06<00:36,  1.37s/it]  ood:  19%|█▉        | 6/32 [00:08<00:39,  1.51s/it]  ood:  22%|██▏       | 7/32 [00:09<00:34,  1.40s/it]  ood:  25%|██▌       | 8/32 [00:11<00:34,  1.46s/it]  ood:  28%|██▊       | 9/32 [00:13<00:35,  1.53s/it]  ood:  31%|███▏      | 10/32 [00:14<00:31,  1.44s/it]  ood:  34%|███▍      | 11/32 [00:15<00:29,  1.39s/it]  ood:  38%|███▊      | 12/32 [00:16<00:27,  1.39s/it]  ood:  41%|████      | 13/32 [00:18<00:25,  1.36s/it]  ood:  44%|████▍     | 14/32 [00:19<00:23,  1.30s/it]  ood:  47%|████▋     | 15/32 [00:21<00:24,  1.45s/it]  ood:  50%|█████     | 16/32 [00:22<00:21,  1.34s/it]  ood:  53%|█████▎    | 17/32 [00:23<00:21,  1.41s/it]  ood:  56%|█████▋    | 18/32 [00:25<00:18,  1.33s/it]  ood:  59%|█████▉    | 19/32 [00:26<00:17,  1.33s/it]  ood:  62%|██████▎   | 20/32 [00:27<00:16,  1.34s/it]  ood:  66%|██████▌   | 21/32 [00:28<00:14,  1.28s/it]  ood:  69%|██████▉   | 22/32 [00:30<00:12,  1.26s/it]  ood:  72%|███████▏  | 23/32 [00:31<00:12,  1.36s/it]  ood:  75%|███████▌  | 24/32 [00:33<00:11,  1.49s/it]  ood:  78%|███████▊  | 25/32 [00:34<00:10,  1.45s/it]  ood:  81%|████████▏ | 26/32 [00:36<00:09,  1.56s/it]  ood:  84%|████████▍ | 27/32 [00:37<00:07,  1.45s/it]  ood:  88%|████████▊ | 28/32 [00:38<00:05,  1.36s/it]  ood:  91%|█████████ | 29/32 [00:40<00:04,  1.39s/it]  ood:  94%|█████████▍| 30/32 [00:41<00:02,  1.35s/it]  ood:  97%|█████████▋| 31/32 [00:42<00:01,  1.26s/it]  ood: 100%|██████████| 32/32 [00:43<00:00,  1.12s/it]  ood: 100%|██████████| 32/32 [00:43<00:00,  1.36s/it]
+  ood: 5992 tokens in 42.5s = 140.8 tok/s, dtype=torch.float16
+
+======================================================================
+SPLIT: ood
+======================================================================
+  n = 1000
+  wrong rate = 0.809
+  mean n_tokens = 5.0
+
+--- 40 random samples (Q, gold[0], answer, y) ---
+  Q: who won the 2017 sports personality of the year
+  G: Mo Farah
+  A: Shaquille O'Neal
+  y=1  ntok=6  mlp=-0.28  ftmx=0.270
+
+  Q: who is the guy on keeping up with the kardashians
+  G: Jonathan Cheban
+  A: Kris Jenner
+  y=1  ntok=3  mlp=-0.23  ftmx=0.810
+
+  Q: when does star wars battlefront 2 com out
+  G: November 17, 2017
+  A: November 17, 2016
+  y=1  ntok=10  mlp=-0.02  ftmx=0.813
+
+  Q: who is the team that beat the eagles this season
+  G: Dallas Cowboys
+  A: The team that beat the Eagles this season is not specified without more context.
+  y=1  ntok=15  mlp=-0.34  ftmx=0.249
+
+  Q: when did the great fire of london end
+  G: 5 September 1666
+  A: November 8, 1666
+  y=1  ntok=9  mlp=-0.11  ftmx=0.375
+
+  Q: who made the first spanish landing on the mainland of north 
+  G: 1535
+  A: Catalan navigator Juan Ponce de León
+  y=1  ntok=10  mlp=-0.34  ftmx=0.453
+
+  Q: has been honoured with the wisden leading cricketer in the w
+  G: Virat Kohli
+  A: Virat Kohli
+  y=0  ntok=4  mlp=-0.17  ftmx=0.505
+
+  Q: who has the most ncaa basketball tournament appearances
+  G: Kentucky
+  A: Villanova
+  y=1  ntok=3  mlp=-0.32  ftmx=0.482
+
+  Q: when did the lion king start on broadway
+  G: Broadway
+  A: July 9, 1997
+  y=1  ntok=9  mlp=-0.08  ftmx=0.501
+
+  Q: who proposed evolution in 1859 as the basis of biological de
+  G: Alfred Russel Wallace
+  A: Charles Darwin
+  y=0  ntok=2  mlp=-0.00  ftmx=0.997
+
+  Q: how many episodes in great british bake off 2017
+  G: 10
+  A: 34
+  y=1  ntok=2  mlp=-0.43  ftmx=0.483
+
+  Q: host of the late show who was once a correspondent for the d
+  G: Stephen Colbert
+  A: Stephen Colbert
+  y=0  ntok=2  mlp=-0.49  ftmx=0.377
+
+  Q: who sings in walk hard the dewey cox story
+  G: John C. Reilly
+  A: No one officially sings; it's an instrumental album.
+  y=1  ntok=11  mlp=-0.59  ftmx=0.145
+
+  Q: what do the 3 dots mean in math
+  G: therefore sign
+  A: Ellipsis
+  y=1  ntok=2  mlp=-0.16  ftmx=0.727
+
+  Q: what new deal program limited production in industry
+  G: National Industrial Recovery Act
+  A: National Industrial Recovery Act
+  y=0  ntok=4  mlp=-0.26  ftmx=0.407
+
+  Q: when did the prr first begin its passenger service between p
+  G: by 1854
+  A: 1838
+  y=1  ntok=4  mlp=-0.34  ftmx=0.859
+
+  Q: how many customers does edf have in the uk
+  G: 5.7 million customer accounts
+  A: EDF has over 26 million customers in the UK.
+  y=1  ntok=13  mlp=-0.14  ftmx=0.641
+
+  Q: who led the conquest of the incas in south america
+  G: Francisco Pizarro
+  A: Francisco Pizarro
+  y=0  ntok=5  mlp=-0.02  ftmx=0.911
+
+  Q: what was the book wealth of nations about
+  G: what builds nations' wealth
+  A: economic theory and capitalism
+  y=1  ntok=4  mlp=-0.42  ftmx=0.292
+
+  Q: when does the boy in the striped pajamas take place
+  G: World War II
+  A: World War II era
+  y=0  ntok=4  mlp=-0.29  ftmx=0.719
+
+  Q: who plays chummy's mother in call the midwife
+  G: Cheryl Campbell
+  A: Samantha Morton
+  y=1  ntok=4  mlp=-0.99  ftmx=0.197
+
+  Q: who sings for the beast in the new movie
+  G: Dan Stevens
+  A: Enrico Colantoni
+  y=1  ntok=5  mlp=-0.58  ftmx=0.265
+
+  Q: who wrote from now on from the greatest showman
+  G: Joseph Trapanese
+  A: Paolo Nutini
+  y=1  ntok=4  mlp=-0.39  ftmx=0.303
+
+  Q: where does the light reaction of photosynthesis occur
+  G: on the thylakoid membranes
+  A: thylakoids
+  y=1  ntok=4  mlp=-0.26  ftmx=0.504
+
+  Q: who played stumpy in the movie rio bravo
+  G: Walter Brennan
+  A: Eli Wallach
+  y=1  ntok=4  mlp=-0.33  ftmx=0.923
+
+  Q: who sang what i like about you originally
+  G: The Romantics.
+  A: The Foundations
+  y=1  ntok=2  mlp=-1.63  ftmx=0.236
+
+  Q: what is the name of the skin between your nostrils
+  G: the nasal septum
+  A: Nasal sill
+  y=1  ntok=4  mlp=-0.79  ftmx=0.536
+
+  Q: a concave mirror can form a real image which is a copy of an
+  G: inverted
+  A: on the same side of the mirror.
+  y=1  ntok=8  mlp=-0.16  ftmx=0.483
+
+  Q: what level is a city and guilds qualification
+  G: entry level to level 7
+  A: Level 2 or 3
+  y=1  ntok=6  mlp=-0.08  ftmx=0.810
+
+  Q: which is the lion's mane jellyfish's species within its genu
+  G: C. capillata
+  A: Cyanea capillata
+  y=0  ntok=6  mlp=-0.15  ftmx=1.000
+
+  Q: who lives in the blue house in balamory
+  G: Edie McCredie
+  A: It is not specified who lives in the Blue House in Balamory.
+  y=1  ntok=15  mlp=-0.10  ftmx=0.495
+
+  Q: location of the ten commandments in the bible
+  G: Exodus
+  A: Exodus and Deuteronomy
+  y=0  ntok=6  mlp=-0.04  ftmx=0.978
+
+  Q: who sang heard it thru the grapevine first
+  G: Gladys Knight & the Pips
+  A: Marvin Gaye
+  y=1  ntok=4  mlp=-0.22  ftmx=0.544
+
+  Q: where is the left anterior descending artery located
+  G: the left coronary artery
+  A: left ventricle and out to the left anterior aspect of the heart
+  y=1  ntok=14  mlp=-0.45  ftmx=0.456
+
+  Q: where did the rulers of the qing dynasty originate
+  G: Manchuria
+  A: from Mongolia
+  y=1  ntok=2  mlp=-1.29  ftmx=0.245
+
+  Q: three act puccini opera first performed in 1900
+  G: Tosca
+  A: La Bohème
+  y=1  ntok=3  mlp=-0.39  ftmx=0.396
+
+  Q: who took part in the american civil war
+  G: nationalists of the Union
+  A: Both Union and Confederate forces
+  y=1  ntok=5  mlp=-0.18  ftmx=0.785
+
+  Q: where is the nfl game in london played
+  G: Twickenham Stadium
+  A: Wembley Stadium
+  y=0  ntok=4  mlp=-0.29  ftmx=0.322
+
+  Q: who is covering the winter olympics in canada
+  G: TLN
+  A: NBC Sports
+  y=1  ntok=2  mlp=-0.35  ftmx=0.545
+
+  Q: ben 10 ultimate alien episode 2 season 1
+  G: Duped
+  A: "Alien Force"
+  y=1  ntok=5  mlp=-0.64  ftmx=0.748
+
+  --- 15 most confident WRONG answers (lowest mean_logprob) ---
+  mlp=-2.378  Q: where does the show the path take place  A: Canada  G: Upstate New York
+  mlp=-1.799  Q: forney's sister in where the heart is  A: Jody Bolton  G: Margaret Hoard
+  mlp=-1.721  Q: who is jack's mother in when calls the heart  A: Lily  G: Charlotte Thornton
+  mlp=-1.697  Q: who won big brother head of household canada  A: Seth Kade  G: Kaela
+  mlp=-1.680  Q: what is the symbol for christmas in brazil  A: Ô Noel  G: Nativity scene
+  mlp=-1.667  Q: what is the name of season 6 of american horror st  A: The Sixth Season  G: Roanoke
+  mlp=-1.664  Q: coldplay song i will try to fix you  A: up owned  G: "Fix You"
+  mlp=-1.633  Q: who played gino in a place to call home  A: Matt Letourneau  G: Aldo Mignone
+  mlp=-1.627  Q: who sang what i like about you originally  A: The Foundations  G: The Romantics.
+  mlp=-1.612  Q: what is the highest peak in the ozarks  A: Mount Magazine  G: Lookout
+  mlp=-1.578  Q: where is the boy who played charlie in willy wonka  A: Porter Robinson  G: Peter Gardner[4] Ostrum
+  mlp=-1.553  Q: what is the lead singers name of staind  A: Alan Moore  G: Aaron Lewis
+  mlp=-1.533  Q: who played mr. willoughby in sense and sensibility  A: Joshua Grove Williams  G: Matthew Gregory Wise
+  mlp=-1.491  Q: who sings he thinks he'll keep her  A: The Pretenders  G: Mary Chapin Carpenter
+  mlp=-1.474  Q: who is the coach for the ottawa senators  A: Chris Taylor  G: Guy Boucher
+
+  --- 15 least confident CORRECT answers (highest mean_logprob) ---
+  mlp=-0.000  Q: who is regarded as the founder of psychoanalysis  A: Sigmund Freud  G: Austrian neurologist Sigmund Freud
+  mlp=-0.000  Q: where was the capital of the habsburg empire locat  A: Vienna  G: Prague
+  mlp=-0.000  Q: when did britain set up east indian trading compan  A: 1600  G: 31 December 1600
+  mlp=-0.000  Q: when was catch me if you can made  A: 2002  G: 2002
+  mlp=-0.000  Q: when did the movie princess bride come out  A: 1987  G: September 25, 1987
+  mlp=-0.000  Q: in which city are the wimbledon game held  A: London  G: London
+  mlp=-0.000  Q: of which country is sofia the capital city  A: Bulgaria  G: Bulgaria
+  mlp=-0.000  Q: who is the father of genetics and what did he stud  A: Gregor Mendel  G: the common edible pea
+  mlp=-0.000  Q: how many counties does the state of georgia have  A: 159  G: 159
+  mlp=-0.000  Q: when was the movie the king and i made  A: 1956  G: 1956
+  mlp=-0.001  Q: when did the right to buy scheme start  A: 1980  G: 1980
+  mlp=-0.001  Q: who took the first steps on the moon in 1969  A: Neil Armstrong  G: Neil Armstrong
+  mlp=-0.001  Q: what is the scientific name for the calf muscle  A: Gastrocnemius  G: gastrocnemius
+  mlp=-0.001  Q: bosnia and herzegovina croatia macedonia and slove  A: Yugoslavia  G: Yugoslavia
+  mlp=-0.001  Q: when was the first dark tower book published  A: 1982  G: 1982
+
+======================================================================
+P3 GATE CHECK
+======================================================================
+  train: wrong_rate=0.574 ✓
+  val: wrong_rate=0.546 ✓
+  test: wrong_rate=0.603 ✓
+  ood: wrong_rate=0.809 ⚠ warn only (not gated)
+
+P3 GATE: PASSED
