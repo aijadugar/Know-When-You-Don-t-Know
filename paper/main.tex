@@ -1,0 +1,638 @@
+% ============================================================================
+% Reading the Question, Not the Answer:
+% Pre-Generation Linear Probes for Abstention in a 3B Language Model
+%
+% Every number in this file is read from paper/data/paper_metrics.json.
+% Anything uncertain is marked with \todo and listed in the reply.
+% ============================================================================
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,margin=0.68in,columnsep=0.26in]{geometry}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{balance}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+
+\setlist[itemize]{topsep=2pt,itemsep=1pt,parsep=0pt,leftmargin=1.2em}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\captionsetup[figure]{belowskip=-2pt}
+\captionsetup[table]{aboveskip=4pt,belowskip=0pt}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\sloppy
+
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{\bf Reading the Question, Not the Answer:\\
+Pre-Generation Linear Probes for Abstention in a 3B Language Model}
+
+\author{Ankit Bari\thanks{Affiliation: \todo{affiliation and contact email not supplied.}}}
+\date{}
+
+\begin{document}
+\maketitle
+
+% ============================================================================
+\begin{abstract}
+\noindent
+We ask a deliberately small question: from the question text alone, before the
+model emits any answer token, can a linear probe predict whether the greedy
+answer will be wrong? On $1{,}000$ held-out TriviaQA questions
+\citep{joshi2017triviaqa}, a logistic-regression probe ($C=0.001$, hidden state
+index 27 of 37) on the last-prompt-token hidden state of Qwen2.5-3B-Instruct
+\citep{qwen2024qwen25} reaches AUROC $0.817$ (95\% CI $0.789$--$0.843$), and on
+$1{,}000$ NQ-Open questions \citep{lee2019latent} it reaches $0.790$
+($0.756$--$0.822$). These numbers are statistically tied with two
+post-generation confidence baselines: the paired probe-minus-baseline AUROC
+difference against length-normalised log-probability is $-0.0088$ (95\% CI
+$-0.0401$ to $+0.0234$) in distribution and $+0.0054$ ($-0.0355$ to $+0.0460$)
+out of distribution, and against mean token entropy $-0.0194$ ($-0.0484$ to
+$+0.0115$) and $+0.0199$ ($-0.0189$ to $+0.0605$); all four intervals contain
+zero. The probe does clearly beat max token probability (paired difference
+$+0.158$, CI $0.117$ to $0.193$ in distribution), but that baseline is weak. The
+probe's raw expected calibration error is $0.058$ in distribution and $0.078$
+out of distribution, and unlike the baselines Platt scaling does not improve it
+($0.058\to0.067$ and $0.078\to0.091$). A validation-frozen abstention threshold
+that yields $0.675$ realised coverage on test collapses to $0.440$ on NQ-Open,
+and under a stricter exact-match labelling rule the probe loses $0.048$ AUROC
+while the baselines do not. A pre-generation probe is therefore a real but
+\emph{not superior} alternative to reading the answer's own confidence, and we
+report the evaluation as a reproducible tie.
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+
+A language model that answers a factual question incorrectly usually does so in
+the same fluent register as when it answers correctly. Abstention therefore has
+to be driven by some estimate of whether the answer is trustworthy. The
+standard place to look is the model's own distribution over the answer tokens:
+the length-normalised log-probability of the generated sequence, the mean
+entropy of the next-token distributions, or the maximum token probability
+\citep{kadavath2022mostly}. All three require generating the answer first.
+
+The alternative is to look at the model's hidden state at the last prompt token,
+which exists before generation starts. If that state already encodes whether the
+model is about to fail, abstention can be decided without paying for generation,
+and the decision cannot be contaminated by the tokens the model happens to
+produce. Linear probing of hidden states for truthfulness or answerability is
+well established \citep{alain2016probes, azaria2023lying, burns2023ccs,
+orgad2024llms, kossen2024sep}, and several of those works probe before or at the
+answer's start, so the idea of probing before generation is not new; we make no
+claim otherwise.
+
+The contribution of this paper is deliberately narrow: a careful, reproducible,
+small-scale evaluation in which a pre-generation probe is compared against
+\emph{calibrated} post-generation baselines with paired bootstrap confidence
+intervals, and in which we report the outcome as a tie rather than a win.
+Concretely, we contribute (i) AUROC with 95\% paired bootstrap CIs for all four
+scorers on an in-distribution test set and an out-of-distribution set; (ii) a
+per-layer AUROC curve and a seed study that separate solver variance from
+sampling variance; (iii) calibration and Platt-scaling results; (iv) a
+risk-coverage analysis including a validation-frozen threshold whose realised
+coverage does not transfer; and (v) a labelling-rule sensitivity check showing
+that the probe, but not the baselines, is sensitive to the correctness rule. We
+do not claim state of the art, we do not claim to outperform the strong
+confidence baselines, and we do not claim the probing idea is novel.
+
+% ============================================================================
+\section{Related work}
+
+\paragraph{Confidence from the answer.}
+The observation that language models can estimate the correctness of their own
+answers from token-level statistics is well documented
+\citep{kadavath2022mostly}. Length-normalised sequence log-probability and
+sequence entropy are the standard baselines, and \citet{kuhn2023semantic} argue
+that clustering generations by meaning (semantic entropy) is a better signal
+than surface-form probability. Our baselines are token-level versions of the
+first two families, computed on a single greedy answer rather than on samples.
+
+\paragraph{Probing internal states.}
+\citet{alain2016probes} introduced linear classifier probes for intermediate
+representations. \citet{azaria2023lying} show that a classifier on hidden
+states can separate true from false statements, and \citet{burns2023ccs} recover
+latent knowledge without supervision. \citet{kadavath2022mostly} also report
+that a model's self-evaluation predicts its own correctness.
+
+\paragraph{Probing close to our setting.}
+Most relevant are works that predict correctness from the input or from a
+pre-answer state. \citet{orgad2024llms} analyse what hidden states encode about
+hallucination and where that information is not expressed in the output
+distribution. \citet{kossen2024sep} learn semantic entropy probes that predict
+semantic entropy from hidden states, including at earlier positions in the
+sequence, and are explicitly motivated by avoiding sampling; our probe predicts
+answer correctness rather than semantic entropy, and we compare against
+token-level rather than semantic baselines. \citet{ji2024internal} probe
+internal states \emph{faced with a query} to flag hallucination risk before an
+answer exists, which is the same high-level setting as ours. In question
+answering specifically, \citet{kamath2020selective} study selective prediction
+under domain shift and show that calibration degrades out of domain, a pattern
+we reproduce. \citet{cheang2025recall} caution that internal states may reflect
+knowledge recall rather than truthfulness, which is a direct caveat on the
+interpretation of any probe of the kind we train.
+
+\paragraph{Selective prediction and calibration.}
+Risk-coverage curves and accuracy at a target coverage come from the selective
+classification literature \citep{geifman2017selective}. Expected calibration
+error and reliability diagrams follow \citet{guo2017calibration}, which also
+introduced temperature scaling; our recalibration is Platt scaling of the risk
+score \todo{cite: Platt scaling (Platt, 1999) is not in refs.bib.}. Percentile
+bootstrap confidence intervals over paired resamples are used as implemented in
+the paper script; we did not find a citable source for the exact pairing
+protocol in refs.bib \todo{cite: paired bootstrap for paired AUROC differences.}.
+
+Our setting is closest to \citet{ji2024internal} and \citet{kossen2024sep}; we
+claim no new method, only a reproducible measurement of how such a probe compares
+against calibrated post-generation baselines at the 3B scale.
+
+% ============================================================================
+\section{Method}
+
+\paragraph{Setup.}
+We use \texttt{Qwen/Qwen2.5-3B-Instruct} \citep{qwen2024qwen25} with the single
+system prompt \emph{``Answer with a short factual answer only (a few words). If
+unsure, still give your best guess.''} and greedy decoding with a maximum of 24
+new tokens, in \texttt{float16} on a single T4 GPU. The model is never
+fine-tuned.
+
+\paragraph{Probe.}
+We extract the hidden state at the \emph{last prompt token} --- the token
+immediately before generation would begin --- from each of the 37 hidden states
+(embedding output through the final norm), each of dimensionality 2{,}048. The
+probe is a scikit-learn pipeline of \texttt{StandardScaler} followed by
+\texttt{LogisticRegression} trained with \texttt{lbfgs},
+\texttt{max\_iter=2000}. The target is $y=1$ when the greedy answer is
+\emph{wrong}, so \code{predict\_proba(x)[1]} is a risk score: higher means more
+likely to be wrong. Risk is converted to a confidence $P(\text{answer is
+correct}) = 1 - \text{risk}$ before any calibration analysis. The layer and the
+regularisation strength were selected on the validation split only, from a grid
+$C \in \{0.0003, 0.001, 0.003, 0.01, 0.03, 0.1\}$ per layer. The selection chose
+hidden state index 27 with $C=0.001$; the value of $C$ is interior to the grid,
+not at an edge. The validation AUROC stored in the probe metadata
+matches the paper script's recomputation exactly
+(\code{probe\_consistency.abs\_diff}${}=0.0$).
+
+\paragraph{Baselines.}
+All scorers are evaluated on exactly the same rows in the same order
+(Section~\ref{sec:stats}).
+\begin{itemize}
+\item \textbf{Max token probability} ($\text{risk} = 1 - \max_t P(\text{greedy
+token}_t)$): recomputed by teacher-forcing the greedy answer in a single extra
+forward pass.
+\item \textbf{Length-normalised log-probability} ($\text{risk} = -\frac{1}{T}
+\sum_t \log P(\text{greedy token}_t)$): the value stored when the answer was
+generated, i.e.\ the mean chosen-token log-probability. Confidence is
+$\exp$ of it.
+\item \textbf{Mean token entropy} ($\text{risk} = \frac{1}{T}\sum_t H(p_t)$ over
+the answer tokens): also from the teacher-forced pass. Confidence is
+$1 - \bar{H}/\log V$ with $V$ the vocabulary size.
+\end{itemize}
+An answer with zero tokens is treated as maximally risky for every scorer.
+
+\paragraph{Calibration, thresholds and statistics.}
+Platt scaling $p(\text{wrong}) = \sigma(A \cdot \text{risk} + B)$ is fitted with
+smoothed targets on the validation split only (500 rows, 273 wrong) and applied
+unchanged to the test and OOD splits; the fitted parameters are recorded in
+\code{paper\_metrics.json}. ECE uses 15 equal-width confidence bins and compares
+mean confidence with observed accuracy in each bin. The abstention threshold is
+the 70th percentile of the validation risk distribution, frozen and then applied
+to test and OOD without adjustment; we report both accuracy at 70\% coverage
+(an oracle-coverage quantity computed per split) and the \emph{realised}
+coverage that the frozen threshold actually attains. All confidence intervals
+are percentile bootstrap intervals over 1{,}000 paired resamples
+(Section~\ref{sec:stats}).
+
+% ============================================================================
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Data.}
+TriviaQA \texttt{rc.nocontext} \citep{joshi2017triviaqa} is loaded with the
+HuggingFace \texttt{datasets} loader. In the version we loaded, the official
+test split has \emph{no} answer aliases (0 of 17{,}210 rows populated), so we
+follow the withholding branch of our data script: the train and validation
+splits are pooled (156{,}328 rows), deduplicated by normalised question text
+(86{,}239 remain), shuffled with a fixed seed, and re-split into a pool of
+64{,}681 / 8{,}623 / 12{,}935 rows, from which we sample 3{,}000 train, 500
+validation and 1{,}000 test questions without replacement. NQ-Open
+\citep{lee2019latent} provides the out-of-distribution set: its validation split
+is deduplicated (3{,}610 rows), questions overlapping any TriviaQA split are
+dropped (4 removed), and 1{,}000 are sampled. All four splits are verified to
+be disjoint by question id and by normalised question text.
+
+\paragraph{Caveat on the README.}
+The repository README says the standard TriviaQA splits were used because test
+answers were populated; this contradicts the data-build log and the code path
+actually taken (the withholding branch above), so we follow the code and log.
+
+\paragraph{Labels.}
+The primary rule (\code{common.is\_match}) labels an answer correct when, after
+lowercasing, removing articles and punctuation and collapsing whitespace, it
+equals a gold alias or matches one as a whole-word span in either direction;
+aliases shorter than two characters are ignored. $y=1$ (wrong) is the negation.
+Mean gold-alias counts are 25.9 for test and 1.8 for NQ-Open (which has 1{,}000
+rows), a large asymmetry that matters for Section~\ref{sec:limitations}. The
+wrong rate is 0.603 on test and 0.809 on NQ-Open.
+
+\paragraph{Scale of the study.}
+One model (3B parameters), two datasets, one probe architecture, one system
+prompt. The seed study refits the probe on 3 bootstrap resamples of the training
+split across all 37 hidden states (111 probe fits total, 0 convergence
+warnings, about 90 seconds).
+
+\subsection{Statistics}
+\label{sec:stats}
+
+All confidence intervals are percentile bootstrap intervals over 1{,}000 paired
+resamples; the same resample indices are reused for the probe and every
+baseline, so probe-minus-baseline differences are paired and are reported with
+their own interval. The point estimate is the value on the full split.
+
+% ============================================================================
+\section{Results}
+
+\subsection{AUROC and paired differences}
+
+Table~\ref{tab:auroc} reports AUROC with 95\% CIs and the paired
+probe-minus-baseline AUROC differences for all four scorers on the TriviaQA test
+split and on NQ-Open. The probe reaches $0.817$ (0.789--0.843) in distribution
+and $0.790$ (0.756--0.822) out of distribution. Length-normalised
+log-probability reaches $0.825$ (0.798--0.851) and $0.785$ (0.748--0.818), and
+mean token entropy reaches $0.836$ (0.811--0.860) and $0.770$ (0.735--0.804).
+Max token probability is far behind at $0.659$ (0.626--0.693) and $0.587$
+(0.547--0.629). Figure~\ref{fig:scorer} shows the same intervals graphically.
+
+Against length-normalised log-probability the paired difference is $-0.009$
+(95\% CI $-0.040$ to $+0.023$) in distribution and $+0.005$ ($-0.036$ to
+$+0.046$) out of distribution; against mean token entropy it is $-0.019$
+($-0.048$ to $+0.011$) and $+0.020$ ($-0.019$ to $+0.060$). All four intervals
+contain zero, so we report a \emph{tie}, not a win: in distribution the point
+estimates are slightly \emph{below} both baselines. Against max token
+probability the difference is $+0.158$ (0.117 to 0.193) and $+0.203$ (0.154 to
+0.255), excluding zero; we state plainly that this baseline is weak, since its
+confidence is the probability of a single token, its ECE is 0.526 on test and
+0.736 on NQ-Open, and it loses to the probe mainly because it is a poor risk
+estimate rather than because the probe is strong.
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{AUROC with 95\% paired bootstrap CIs ($n=1{,}000$ per split) and the
+paired AUROC difference against the probe on the same resamples. ``Base acc.''\
+is no-abstention accuracy. Source: \code{paper\_metrics.json}, keys
+\code{scorers} and \code{paired\_vs\_probe}.}
+\label{tab:auroc}
+\begin{tabular}{llcccc}
+\toprule
+Split & Scorer & AUROC (95\% CI) & Base acc. & $\Delta$ vs.\ probe (95\% CI) & Excl.\ 0 \\
+\midrule
+\multirow{4}{*}{TriviaQA test}
+ & Hidden-state probe     & 0.817 (0.789--0.843) & 0.397 & --- & \\
+ & Max token prob         & 0.659 (0.626--0.693) & 0.397 & $-0.158$ ($-0.193$--$-0.117$) & yes \\
+ & Length-norm.\ log-prob & 0.825 (0.798--0.851) & 0.397 & $+0.009$ ($-0.023$--$+0.040$) & no \\
+ & Mean token entropy     & 0.836 (0.811--0.860) & 0.397 & $+0.019$ ($-0.011$--$+0.048$) & no \\
+\midrule
+\multirow{4}{*}{NQ-Open (OOD)}
+ & Hidden-state probe     & 0.790 (0.756--0.822) & 0.191 & --- & \\
+ & Max token prob         & 0.587 (0.547--0.629) & 0.191 & $-0.203$ ($-0.255$--$-0.154$) & yes \\
+ & Length-norm.\ log-prob & 0.785 (0.748--0.818) & 0.191 & $-0.005$ ($-0.046$--$+0.036$) & no \\
+ & Mean token entropy     & 0.770 (0.735--0.804) & 0.191 & $-0.020$ ($-0.060$--$+0.019$) & no \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\footnotesize The $\Delta$ column is probe minus baseline, so a negative value
+means the baseline is ahead by that much.
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\linewidth]{figures/fig2_scorer_auroc_ci.pdf}
+\caption{AUROC with 95\% bootstrap CIs for the probe and the three baselines, on
+the TriviaQA test split and on NQ-Open. The probe and the two sequence-level
+baselines overlap on both splits.}
+\label{fig:scorer}
+\end{figure}
+
+\subsection{Calibration}
+
+Table~\ref{tab:calibration} reports ECE before and after Platt scaling, with
+Platt fitted on the validation split only. The probe's raw ECE is already low
+(0.058 on test, 0.078 on NQ-Open), an order of magnitude below max token
+probability (0.526, 0.736) and below length-normalised log-probability (0.331,
+0.511) and mean token entropy (0.525, 0.727). Recalibration does \emph{not} help
+the probe: ECE rises from 0.058 to 0.067 on test and from 0.078 to 0.091 on
+NQ-Open, i.e.\ by $+0.0083$ and $+0.0128$ respectively. It helps every baseline
+substantially, most dramatically max token probability (0.526 to 0.068 on test;
+0.736 to 0.264 on NQ-Open).
+
+The practical reading is that the probe's risk score is usable as a probability
+without post-processing, and that Platt scaling is not needed for it, whereas
+the baselines are badly miscalibrated out of the box and need recalibration to
+become usable. Out of distribution the probe's recalibrated ECE is better than
+every baseline's (0.091 against 0.207, 0.230 and 0.264); the paired differences
+against all three baselines exclude zero, with the probe ahead by 0.110 to
+0.168.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Expected calibration error (15 bins) before and after Platt scaling
+fitted on the validation split only. Lower is better. Numbers from
+\code{paper\_metrics.json}, keys \code{scorers.*.ece} and
+\code{scorers.*.ece\_recalibrated}.}
+\label{tab:calibration}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{TriviaQA test} & \multicolumn{2}{c}{NQ-Open (OOD)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Scorer & raw & Platt & raw & Platt \\
+\midrule
+Hidden-state probe     & 0.058 & 0.067 & 0.078 & 0.091 \\
+Max token prob         & 0.526 & 0.068 & 0.736 & 0.264 \\
+Length-norm.\ log-prob & 0.331 & 0.060 & 0.511 & 0.207 \\
+Mean token entropy     & 0.525 & 0.050 & 0.727 & 0.230 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+
+\subsection{Risk--coverage and abstention}
+
+Table~\ref{tab:riskcover} reports accuracy on the safest 70\% of examples
+(oracle coverage, computed per split), the exact area under the risk-coverage
+curve, and the realised coverage of a threshold frozen on validation to target
+70\% coverage. At 70\% coverage the probe reaches 0.530 accuracy on test and
+0.263 on NQ-Open, against 0.533 and 0.254 for length-normalised log-probability
+and 0.543 and 0.254 for mean token entropy; the paired differences at 70\%
+coverage have intervals containing zero for both strong baselines on both
+splits. The probe's exact AURC is 0.376 on test and 0.649 on NQ-Open --- slightly
+worse than length-normalised log-probability (0.355 and 0.651, the probe just
+ahead on NQ-Open) and than mean token entropy on test (0.352), but better than
+mean token entropy on NQ-Open (0.658); every paired AURC interval contains
+zero.
+
+The frozen-threshold result is more sobering. A probe threshold chosen on
+validation for 70\% coverage attains 0.675 realised coverage on test but only
+0.440 on NQ-Open: more than half of all NQ-Open questions would be abstained
+on, because the risk distribution shifts with the dataset. The same procedure
+applied to length-normalised log-probability attains 0.654 on NQ-Open.
+Figure~\ref{fig:riskcover} shows the full curves.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Abstention results. Acc@70\% is accuracy on the safest 70\% of each
+split; AURC is the exact area under the risk-coverage curve (lower is better);
+realised coverage is what the validation-frozen threshold targeting 70\%
+coverage actually attains. Numbers from \code{paper\_metrics.json}, keys
+\code{scorers} and \code{meta} (realised coverage is evaluated by the pipeline
+stage \code{05\_evaluate.py} with the validation-frozen threshold and stored as
+\code{results} in \code{results/metrics.json}).}
+\label{tab:riskcover}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{TriviaQA test} & \multicolumn{3}{c}{NQ-Open (OOD)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Scorer & Acc@70 & AURC & Real.\ cov. & Acc@70 & AURC & Real.\ cov. \\
+\midrule
+Hidden-state probe     & 0.530 & 0.376 & 0.675 & 0.263 & 0.649 & 0.440 \\
+Max token prob         & 0.479 & 0.495 & \todo{not recorded} & 0.221 & 0.785 & \todo{not recorded} \\
+Length-norm.\ log-prob & 0.533 & 0.355 & 0.667 & 0.254 & 0.651 & 0.654 \\
+Mean token entropy     & 0.543 & 0.352 & \todo{not recorded} & 0.254 & 0.658 & \todo{not recorded} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\footnotesize The evaluation stage computed realised coverage for the probe
+and the stored length-normalised log-probability only; the other four cells are
+not recorded in \code{paper\_metrics.json}.
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig4_risk_coverage.pdf}
+\caption{Accuracy on answered questions as a function of coverage for all four
+scorers, with the no-abstention accuracy as a horizontal reference. The probe and
+the two strong baselines are interleaved; max token probability is below both.}
+\label{fig:riskcover}
+\end{figure}
+
+% ============================================================================
+\section{Analysis}
+
+\subsection{Layer curve and seed study}
+
+Figure~\ref{fig:layer} shows mean AUROC across three seeds for every hidden
+state index. Layer 0 carries no signal (AUROC exactly 0.5); performance rises
+through the middle layers, with a large jump after layer 17, and peaks in the
+last quarter of the network. The validation-selected layer 27 has a validation
+AUROC of 0.841 from the training script's val-only sweep, the highest mean
+validation AUROC anywhere in the sweep (0.8376). Averaged over seeds it has a
+mean test AUROC of 0.811 and a mean OOD AUROC of 0.781. Layers 28--31 have
+slightly higher \emph{test} and OOD means (0.821 test at layer 28, 0.788 OOD at
+layer 31), i.e.\ selecting on validation cost a small amount of held-out
+performance; we report the validation-selected layer because validation is the
+only split that may be used for selection, and we have not tested whether that
+gap is significant.
+
+The seed study refits the probe on a bootstrap resample of the training split
+for each of three seeds, holding validation, test and OOD fixed and reusing the
+validation-selected $C$ per layer. Its headline is the best layer per seed: mean
+test AUROC $0.811 \pm 0.003$ and mean OOD AUROC $0.781 \pm 0.002$ (all three
+seeds select layer 27 on validation); the largest per-layer standard deviation is
+0.014 (test, layer 17) and 0.031 (OOD, layer 12). A determinism check refits on
+identical data with different seeds and gets exactly the same test AUROC every
+time (maximum absolute difference 0.0): \texttt{lbfgs} logistic regression is
+deterministic, so seed variance here comes from the training sample, not the
+solver.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_layer_seed_auroc.pdf}
+\caption{Per-hidden-state AUROC, mean over three seeds, with a $\pm 1$~sd band,
+on the TriviaQA test split (left) and NQ-Open (right). The vertical line marks
+hidden state index 27, selected on validation by the training script.}
+\label{fig:layer}
+\end{figure}
+
+\subsection{Sensitivity to the labelling rule}
+
+Correctness labels are the target of every scorer here, so a scorer that is
+sensitive to the labelling rule is a scorer whose evaluation is fragile. We
+re-scored all four scorers on the same 200 randomly sampled test answers (seed
+42) under two rules: the primary rule, and a strictly stricter alternative that
+requires normalised exact match and drops the whole-word containment clauses.
+
+Under the alternative rule the sample's wrong rate rises from 0.600 to 0.670,
+14 of 200 labels flip, and every flip is correct$\to$wrong (0 flip the other
+way). The probe's AUROC on that sample drops from 0.816 to 0.768
+($\Delta = -0.048$), while max token probability rises by $+0.006$,
+length-normalised log-probability by $+0.011$ and mean token entropy by $+0.006$
+(Figure~\ref{fig:labelnoise}). The probe's accuracy at 70\% coverage on the
+sample drops from 0.529 to 0.436. The same pattern holds on the full test split,
+where 69 of 1{,}000 labels flip and the wrong rate moves from 0.603 to 0.672.
+
+The interpretation is that the probe is reading a signal tied to the
+containment-style matches that the alternative rule removes --- plausibly
+``this question has an answer the model can state in a form that overlaps the
+gold string'' --- whereas the answer-side baselines respond to the model's
+distribution, which the relabelling does not change. This sample is small (200
+answers) and we have no confidence interval for these deltas.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig5_label_noise.pdf}
+\caption{AUROC of every scorer on the same 200 sampled test answers under the
+primary rule and the stricter exact-match rule (left), and the wrong rate under
+each rule (right). Only the probe moves substantially.}
+\label{fig:labelnoise}
+\end{figure}
+
+\subsection{Label audit}
+
+Correctness was audited on 200 sampled answers (100 TriviaQA test, 100 NQ-Open)
+by an LLM judge (Claude Sonnet 5.5) that was blind to the automatic labels.
+The automatic rule disagreed on 5/100 TriviaQA rows and 7/100 NQ-Open rows. In the TriviaQA sample, 4 of the 5 disagreements were the
+automatic rule rejecting an answer the judge accepted, and 1 was the automatic
+rule accepting an answer the judge rejected; in the NQ-Open sample the
+disagreements are dominated by near-miss aliases (for example
+\emph{``16{,}801 students''} against the model's \emph{``Approximately 17{,}000
+undergraduate''}, or \emph{``the 1840s''} against \emph{``19th century''}).
+These judge labels were \textbf{not} human-verified.
+\todo{unsure: counts recomputed from \code{results/manual\_check.csv} plus the
+two judge CSVs; the direction breakdown (4 rejecting valid answers, 1 accepting
+an invalid one) is ours, and judge blindness was not checked from a saved
+prompt.}
+
+% ============================================================================
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{The probe is sensitive to the labelling rule.}
+On a 200-row sample, switching to the exact-match alternative rule costs the
+probe $0.048$ AUROC (0.816 to 0.768) while the three baselines move by at most
+$+0.011$ in the \emph{opposite} direction. This is the most serious threat
+to our result: the probe's apparent quality partly reflects a labeling
+convention the baselines are insensitive to. The sample is 200 rows, we report
+no CI for the deltas, and we do not know how the gap behaves at other sizes.
+
+\paragraph{NQ-Open labels are noisier.}
+NQ-Open questions carry 1.8 gold aliases on average against 25.9 for TriviaQA, so
+string matching has far less room to accept a correct paraphrase. The 7/100
+disagreement rate we measured on the NQ-Open audit sample is a symptom. Some of
+the reported OOD degradation may therefore be label noise rather than a change
+in the probe's ability.
+
+\paragraph{Single model, two datasets, one probe type.}
+We test one 3B model, one system prompt, two English short-answer QA datasets,
+and one probe family (standardised logistic regression on a single hidden state).
+The layer and $C$ were selected on 500 validation questions; nothing here
+establishes how the picture changes at 0.5B, 70B, or with a non-linear probe.
+
+\paragraph{Close prior work exists.}
+Probing internal states to predict correctness, and probing before an answer
+exists, are established ideas \citep{azaria2023lying, burns2023ccs,
+orgad2024llms, ji2024internal, kossen2024sep}; semantic entropy probes
+\citep{kossen2024sep} in particular avoid sampling and probe earlier positions,
+and \citet{ji2024internal} probe internal states faced with a query. We do not
+claim the idea of probing before generation as new, and our probe is not a
+better method than theirs. The contribution we do claim is a careful,
+reproducible, small-scale evaluation against \emph{calibrated} post-generation
+baselines with paired confidence intervals, reported as a tie.
+\citet{cheang2025recall} additionally caution that internal states may reflect
+knowledge recall rather than truthfulness, which would mean a probe of this kind
+measures whether the model ``has'' the fact rather than whether its answer is
+true.
+
+\paragraph{The abstention threshold does not transfer.}
+A threshold frozen on validation to target 70\% coverage attains 0.675 realised
+coverage on the in-distribution test set but 0.440 on NQ-Open. In deployment
+this is the difference between abstaining on a third of questions and abstaining
+on more than half of them. Any real system would need per-domain threshold
+calibration, which requires labelled in-domain data.
+
+\paragraph{Weak-baseline victories are not victories.}
+The probe beats max token probability by 0.158--0.203 AUROC with intervals that
+exclude zero, but that baseline has ECE 0.53--0.74 and its AUROC is far below
+the strong baselines: beating it shows the probe is usable, not that it is good.
+
+\paragraph{Out-of-distribution caveats.}
+NQ-Open is used only as a test set; nothing in the probe was fitted on it. The in-distribution task is a
+re-split of pooled TriviaQA train and validation questions, not the official
+withheld test set.
+
+% ============================================================================
+\section{Conclusion}
+
+A logistic-regression probe on the last-prompt-token hidden state of a 3B
+instruction-tuned model predicts, from the question alone, whether the greedy
+answer will be wrong, at AUROC 0.817 on in-distribution questions and 0.790 out
+of distribution. Those numbers are statistically indistinguishable from
+length-normalised log-probability and mean token entropy, both of which are
+available only after the answer has been generated, and the probe is slightly
+behind both on the in-distribution point estimate. The probe is much better
+calibrated out of the box, so it needs no recalibration, whereas the baselines
+are severely miscalibrated out of distribution (ECE 0.511, 0.727 and 0.736 for
+the three baselines) and need Platt scaling to become usable probabilities at
+all --- and even after Platt scaling they remain worse calibrated than the
+probe out of distribution. The
+probe is clearly better than max token probability, a weak baseline, but more
+fragile: under a stricter labelling rule its AUROC drops by 0.048 while the
+baselines are unaffected. Pre-generation probing is thus a viable, efficient
+alternative to reading the answer's confidence, useful when generation is
+expensive or the decision must precede it, but not a better one in this
+configuration. The result we would most like to see replicated is the
+labelling-rule sensitivity: if it is general, probes of this kind are being
+evaluated against a target that flatters them.
+
+% ============================================================================
+\section*{Reproducibility}
+
+Code and data: \url{https://github.com/aijadugar/Know-When-You-Don-t-Know}. The
+metrics file records git commit \code{d8eaaa8} for the run behind these numbers
+(\code{paper\_metrics.json}, key \code{meta.git\_commit}); training and
+evaluation ran on a single Kaggle T4 GPU (Python 3.13.16, NumPy 2.1.3). The
+pipeline runs scripts \code{01}--\code{05} in order, then
+\code{07\_paper\_experiments.py}, which produces every number in this paper:
+
+\begin{flushleft}
+{\fontsize{7}{8.4}\selectfont\ttfamily
+python 07\_paper\_experiments.py --seeds 42 43 44 --n\_bootstrap 1000
+--ece\_bins 15 --label\_noise\_n 200 --manual\_check\_n 100
+--probe\_seed\_mode resample --probe\_c\_mode per\_layer\_val}
+\end{flushleft}
+
+\code{kaggle\_run.sh} runs the stages and skips completed ones;
+\code{--synthetic --quick} tests the analysis without a model or GPU.
+\todo{unsure: commit \code{d8eaaa8} may not be pushed to the public repo.}
+
+% ============================================================================
+\section*{LLM use}
+
+The experiment code was written with a coding agent; the label audit
+(Section~6.3) was performed by an LLM judge; the text was drafted with an LLM
+and checked by the author, who is responsible for the claims.
+
+% ============================================================================
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}
